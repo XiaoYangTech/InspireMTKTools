@@ -1,36 +1,60 @@
-# 第三方组件与参考资料声明 (Third-Party Notices)
+# Third-party notices / 第三方组件与致谢
 
-本项目（亿方联发科工具箱 / InspireMTKTools）自有代码以 **MIT** 许可证发布（见 `LICENSE`）。
-以下第三方组件/资料按各自许可证使用，**不在本项目 MIT 许可覆盖范围内**。
+InspireMTKTools v4.0.0 is licensed under **GPL-3.0-or-later**. The following
+components, data, and prior work are acknowledged.
 
-## 运行时依赖
+## Runtime / build
 
-| 组件 | 许可证 | 用途 |
+| Component | License | Use |
 |---|---|---|
-| [ttkbootstrap](https://github.com/israel-dryer/ttkbootstrap) | MIT | GUI 主题/控件（浅色 bootstrap-light 主题为新版内置主题） |
-| [Pillow](https://python-pillow.org/) | MIT-CMU (HPND) | 图像编解码/预览/截图 |
-| [capstone](https://www.capstone-engine.org/) | BSD-3-Clause | LK（AArch64）反汇编与补丁点识别（可选：缺失时 ARM32 功能仍可用） |
-| Python / tkinter / Tcl-Tk | PSF / Tcl-Tk license | 运行时与 GUI 基础库 |
-| [PyInstaller](https://pyinstaller.org/)（仅构建 exe 时） | GPL-2.0-or-later + 特殊例外 | 打包 Windows 单文件 exe（其 bootloader 例外允许打包专有程序） |
+| [Electron](https://www.electronjs.org/) | MIT | Desktop runtime |
+| [Chromium](https://www.chromium.org/) | BSD-3-Clause and others | Renderer engine bundled by Electron |
+| [Node.js](https://nodejs.org/) | MIT | Main-process runtime bundled by Electron |
+| [electron-builder](https://www.electron.build/) | MIT | Optional Windows packaging (dev dependency) |
 
-## 数据/模板文件
+## Fonts and icons
 
-| 文件 | 来源与许可 | 说明 |
+| Asset | License | Source |
 |---|---|---|
-| `src/logobuilder/assets/update_template.zip` | Android `update-binary` 来自 AOSP / ClockworkMod Recovery（Apache-2.0 / BSD 系）；JAR 签名文件来自原 LogoBuilder 分发包 | 仅用于生成 CWM/TWRP 兼容卡刷包；刷写前请自行确认目标 Recovery 的签名策略 |
-| `src/logobuilder/assets/sizes.txt` | 原 LogoBuilder v1.6 分发包中的分辨率表 | 事实性配置数据，用于解析 MTK logo 镜像 |
-| `src/logobuilder/assets/lk_patch_rules.json` | 本项目整理；ARM32 特征码为社区公开事实（见下） | LK 警告补丁规则 |
+| Material Icons (`material-icons-latin-400-normal.woff2`) | Apache-2.0 | [Google Material Design Icons](https://github.com/google/material-design-icons) via `@fontsource/material-icons` |
+| Roboto 400 / 500 (`roboto-latin-400-normal.woff2`, `roboto-latin-500-normal.woff2`) | Apache-2.0 | [Google Fonts / Roboto](https://github.com/googlefonts/roboto) via `@fontsource/roboto` |
 
-## 逆向研究与参考（仅事实/方法参考，未复制代码）
+The font files are bundled locally in `src/assets/fonts/`. Their license texts
+are included next to them as `LICENSE-material-icons.txt` and
+`LICENSE-roboto.txt`.
 
-- [Hovatek — Remove orange / red state warning on MTK](https://www.hovatek.com/forum/thread-31664.html)：ARM32 LK 警告分发函数特征码与补丁方法（社区教程）。
-- [programmersd21/modlk](https://github.com/programmersd21/modlk)（MIT）：特征码与"清零警告文本"思路。
-- [justistab3-bot/mtk-lk-warning-patch](https://github.com/justistab3-bot/mtk-lk-warning-patch)（MIT）：ARM32 补丁 A/B 方法、校验与 fail-safe 思路。
-- [R0rt1z2/lkpatcher](https://github.com/R0rt1z2/lkpatcher)（GPL-3.0）：仅参考其 `patches.json` 中的**特征码事实**与分类命名；本项目为独立实现，**未复制其代码**（GPL 代码未进入本仓库）。
-- [tfastdigital/tfast-mtk-bootloader-tool](https://github.com/tfastdigital/tfast-mtk-bootloader-tool)（专有许可）：仅用于获取真实 MTK LK 样本做本地静态分析；**样本不随本仓库分发**，其 sha256 与分析结论记录在 `analysis/lk/` 文档中。
-- 原 `LogoBuilder v1.6`（ankadnikov，2011–2015）：本项目通过 REA 对其做格式与行为逆向研究，**未使用其代码**；反编译/IL/提取资源等受版权内容不随仓库分发。
+## lkpatcher
 
-## 其它
+- Project: <https://github.com/R0rt1z2/lkpatcher>
+- Author: Roger Ortiz (R0rt1z2)
+- License: **GPL-3.0-or-later**
 
-- 本项目不包含任何厂商固件、分区镜像或设备密钥；用户需自行从合法持有的设备/固件中获取待处理镜像。
-- 修改 bootloader（LK）有变砖风险，详见 README 与 `docs/lk_patch_research.md` 的风险提示。
+The LK patch categories and the OPPO/Realme `fastboot` patch signatures
+(`2de9f04fadf5ac5d`, `f0b5adf5925d` → `00207047`) are integrated from
+lkpatcher's public patch data. The categories `orange_state`, `red_state`, and
+`dm_verity` use the same public signature facts. This project's JavaScript
+implementation, decoder, UI, and verification logic are independent.
+
+Because lkpatcher is GPL-3.0-or-later and this project is GPL-3.0-or-later,
+the combined work is license-compatible. Corresponding source for this project
+is the repository itself.
+
+## Community signature facts
+
+The ARM32 Thumb-2 warning-patch signatures are public community facts also
+documented by Hovatek, modlk, and mtk-lk-warning-patch. Only byte patterns and
+behavioral facts are used; no source code from those projects is copied.
+
+## Prior art / format research
+
+The MTK LOGO container format (512-byte header, zlib block table, RGB565 /
+BGRA8888 pixels) and the LK image layout were documented by the previous
+Python version of this project from static reverse engineering of the 2011
+LogoBuilder utility. That code has been removed in v4.0.0; this repository is a
+new Electron/JavaScript implementation. No proprietary firmware, vendor
+binaries, or original LogoBuilder files are distributed here.
+
+## Trademarks
+
+MediaTek, MTK, OPPO, Realme, Android, and other names are trademarks of their
+respective owners. This project is not affiliated with or endorsed by them.

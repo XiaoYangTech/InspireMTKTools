@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self';">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>亿方联发科工具箱 · InspireMTKTools</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="progress" class="progress hidden"><div class="progress-bar"></div></div>
+
+  <div class="app">
+    <header class="app-bar">
+      <div class="app-bar-title">
+        <span class="material-icons app-bar-logo">memory</span>
+        <div class="app-bar-text">
+          <h1>亿方联发科工具箱</h1>
+          <span>InspireMTKTools · MTK Logo &amp; LK</span>
+        </div>
+      </div>
+      <div class="app-bar-actions">
+        <button class="icon-button app-bar-icon" id="themeToggle" title="切换深色/浅色主题" aria-label="切换主题">
+          <span class="material-icons">dark_mode</span>
+        </button>
+        <button class="icon-button app-bar-icon" id="aboutBtn" title="关于" aria-label="关于">
+          <span class="material-icons">info</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <nav class="drawer" aria-label="主导航">
+        <div class="drawer-brand">
+          <div class="brand-mark">亿</div>
+          <div class="brand-text">
+            <strong>InspireMTKTools</strong>
+            <span>联发科工具箱</span>
+          </div>
+        </div>
+        <div class="drawer-section-label">工具</div>
+        <button class="nav-item active" data-page="logo">
+          <span class="material-icons">wallpaper</span>
+          <span class="nav-label">开机 Logo</span>
+          <span class="nav-hint">logo.bin</span>
+        </button>
+        <button class="nav-item" data-page="lk">
+          <span class="material-icons">developer_mode</span>
+          <span class="nav-label">LK 引导修补</span>
+          <span class="nav-hint">lk.img</span>
+        </button>
+        <button class="nav-item" data-page="boot">
+          <span class="material-icons">photo_size_select_large</span>
+          <span class="nav-label">第二屏 boot_logo</span>
+          <span class="nav-hint">raw</span>
+        </button>
+        <div class="drawer-spacer"></div>
+        <div class="drawer-section-label">信息</div>
+        <button class="nav-item" data-page="about">
+          <span class="material-icons">info</span>
+          <span class="nav-label">关于与许可</span>
+          <span class="nav-hint">GPL-3.0</span>
+        </button>
+        <div class="drawer-footer">
+          <div class="drawer-footer-row"><span id="appVersion">v4.0.0</span><span class="license-badge">GPL-3.0</span></div>
+          <div class="drawer-footer-sub">Electron · Material Design 2</div>
+        </div>
+      </nav>
+
+      <main class="content" id="content">
+        <!-- ============================ LOGO ============================ -->
+        <section id="page-logo" class="page active">
+          <div class="page-header">
+            <div class="page-heading">
+              <h2>开机 Logo</h2>
+              <p>解析 MTK <code>logo.bin</code> / <code>logo.img</code>，替换图像并重新打包为可 fastboot 刷写的分区镜像。</p>
+            </div>
+            <div class="page-actions">
+              <button class="md-button outlined" id="logoOpenBtn">
+                <span class="material-icons">folder_open</span>打开镜像
+              </button>
+              <button class="md-button raised" id="logoSaveBtn" disabled>
+                <span class="material-icons">save</span>保存镜像
+              </button>
+            </div>
+          </div>
+
+          <div id="logoEmpty" class="empty-state card">
+            <div class="empty-icon"><span class="material-icons">wallpaper</span></div>
+            <h3>打开 MTK Logo 镜像</h3>
+            <p>支持 512 字节 MTK 头 + zlib 块容器；未修改的块会逐字节保留。工程文件与卡刷包打包功能已移除。</p>
+            <div class="empty-actions">
+              <button class="md-button raised" id="logoEmptyOpen">
+                <span class="material-icons">folder_open</span>选择 logo.bin / logo.img
+              </button>
+            </div>
+            <div class="drop-hint">也可以把文件直接拖到窗口中</div>
+          </div>
+
+          <div id="logoWorkspace" class="hidden">
+            <div class="card info-strip" id="logoInfo"></div>
+            <div class="logo-layout">
+              <div class="card block-panel">
+                <div class="card-toolbar">
+                  <div class="card-title-group">
+                    <span class="card-title">图像块</span>
+                    <span class="chip" id="logoBlockCount">0</span>
+                  </div>
+                  <div class="toolbar-actions">
+                    <button class="text-button" id="logoSelectFirst" title="定位到第一块">
+                      <span class="material-icons">first_page</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="block-list" id="blockList"></div>
+              </div>
+
+              <div class="card preview-panel">
+                <div class="card-toolbar">
+                  <span class="card-title" id="previewTitle">预览</span>
+                  <div class="toolbar-actions">
+                    <select class="md-select" id="fitMode" title="替换图片时的缩放方式">
+                      <option value="contain">等比留白</option>
+                      <option value="stretch">拉伸</option>
+                      <option value="cover">等比裁剪</option>
+                    </select>
+                    <button class="md-button outlined compact" id="replaceBtn" disabled>
+                      <span class="material-icons">add_photo_alternate</span>替换图片
+                    </button>
+                    <button class="md-button text compact" id="assignBtn" disabled>
+                      <span class="material-icons">aspect_ratio</span>设置尺寸
+                    </button>
+                    <button class="md-button text compact" id="exportPngBtn" disabled>
+                      <span class="material-icons">file_download</span>导出 PNG
+                    </button>
+                  </div>
+                </div>
+                <div class="preview-stage" id="previewStage">
+                  <div class="preview-placeholder" id="previewPlaceholder">
+                    <span class="material-icons">touch_app</span>
+                    <p>从左侧选择一个图像块</p>
+                  </div>
+                  <canvas id="previewCanvas" class="hidden"></canvas>
+                </div>
+                <div class="preview-meta" id="previewMeta">
+                  <span class="muted">尚未选择图像块</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================= LK ============================= -->
+        <section id="page-lk" class="page">
+          <div class="page-header">
+            <div class="page-heading">
+              <h2>LK 引导修补</h2>
+              <p>去除开机 Orange/Red State 警告与等待、dm-verity 警告，并集成 lkpatcher 的 OPPO Fastboot 解锁补丁。</p>
+            </div>
+            <div class="page-actions">
+              <button class="md-button outlined" id="lkOpenBtn"><span class="material-icons">folder_open</span>打开 LK</button>
+              <button class="md-button text compact" id="lkRescanBtn" disabled><span class="material-icons">refresh</span>重新扫描</button>
+              <button class="md-button raised" id="lkApplyBtn" disabled><span class="material-icons">build</span>应用补丁</button>
+            </div>
+          </div>
+
+          <div id="lkEmpty" class="empty-state card">
+            <div class="empty-icon"><span class="material-icons">developer_mode</span></div>
+            <h3>打开 MTK LK 引导镜像</h3>
+            <p>支持 <code>lk.img</code> / <code>lk.bin</code> 分区镜像或无头裸 LK payload。工具只改补丁点，保持 512 字节头与内核启动参数不变。</p>
+            <div class="empty-actions">
+              <button class="md-button raised" id="lkEmptyOpen"><span class="material-icons">folder_open</span>选择 lk.img / lk.bin</button>
+            </div>
+            <div class="drop-hint">修改 bootloader 有风险，请先备份并确认设备已获得授权</div>
+          </div>
+
+          <div id="lkWorkspace" class="hidden">
+            <div class="card info-strip" id="lkInfo"></div>
+            <div class="status-banner" id="lkStatus"></div>
+            <div class="lk-layout">
+              <div class="lk-main">
+                <div class="card findings-card">
+                  <div class="card-toolbar">
+                    <div class="card-title-group">
+                      <span class="card-title">补丁候选</span>
+                      <span class="chip" id="lkFindingCount">0</span>
+                    </div>
+                    <div class="toolbar-actions">
+                      <button class="text-button small" id="lkSelectAll">全选</button>
+                      <button class="text-button small" id="lkSelectNone">清空</button>
+                      <button class="text-button small" id="lkSelectWarn">仅警告</button>
+                      <button class="text-button small" id="lkSelectFastboot">仅 Fastboot</button>
+                    </div>
+                  </div>
+                  <div class="findings" id="lkFindings"></div>
+                </div>
+                <div class="card notes-card">
+                  <details>
+                    <summary><span class="material-icons">subject</span>扫描日志与说明 <span class="chip" id="lkNoteCount">0</span></summary>
+                    <ul class="note-list" id="lkNotes"></ul>
+                  </details>
+                </div>
+              </div>
+
+              <aside class="lk-side">
+                <div class="card action-card">
+                  <h4>操作</h4>
+                  <label class="md-checkbox" id="clearTextRow">
+                    <input type="checkbox" id="clearText">
+                    <span class="box"></span>
+                    <span class="label">同时清空警告文本（可选）</span>
+                  </label>
+                  <p class="hint">主补丁会改写函数入口；清空文本只是额外隐藏字符串，不会触碰 <code>androidboot.*</code>。</p>
+                  <div class="action-stack">
+                    <button class="md-button raised full" id="lkApplySide"><span class="material-icons">build</span>应用选中补丁</button>
+                    <button class="md-button outlined full" id="lkVerifyBtn" disabled><span class="material-icons">verified_user</span>校验补丁结果</button>
+                    <button class="md-button text full danger-text" id="lkRestoreBtn"><span class="material-icons">restore</span>从备份还原</button>
+                  </div>
+                  <div class="path-note" id="lkPaths"></div>
+                </div>
+
+                <div class="card safety-card">
+                  <h4><span class="material-icons">security</span>安全信息</h4>
+                  <div id="lkSafety"></div>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================ BOOT ============================ -->
+        <section id="page-boot" class="page">
+          <div class="page-header">
+            <div class="page-heading">
+              <h2>第二屏 boot_logo</h2>
+              <p>老 MTK 机型的无头 RGB565 第二屏数据：<code>长度 = 宽 × 高 × 2</code>。可读取、换算与导出 PNG。</p>
+            </div>
+            <div class="page-actions">
+              <button class="md-button outlined" id="bootOpenBtn"><span class="material-icons">folder_open</span>打开 boot_logo</button>
+              <button class="md-button raised" id="bootSaveBtn" disabled><span class="material-icons">save</span>保存 boot_logo</button>
+            </div>
+          </div>
+
+          <div id="bootEmpty" class="empty-state card">
+            <div class="empty-icon"><span class="material-icons">photo_size_select_large</span></div>
+            <h3>打开或创建 boot_logo</h3>
+            <p>裸 RGB565 像素数组，没有容器头；分辨率由长度或手动指定的宽高确定。</p>
+            <div class="empty-actions">
+              <button class="md-button raised" id="bootEmptyOpen"><span class="material-icons">folder_open</span>选择 boot_logo</button>
+              <button class="md-button outlined" id="bootCreateEmpty"><span class="material-icons">add_photo_alternate</span>从图片创建</button>
+            </div>
+          </div>
+
+          <div id="bootWorkspace" class="hidden">
+            <div class="card info-strip" id="bootInfo"></div>
+            <div class="card preview-panel boot-preview-card">
+              <div class="card-toolbar">
+                <span class="card-title">预览</span>
+                <div class="toolbar-actions">
+                  <button class="md-button outlined compact" id="bootCreateBtn"><span class="material-icons">add_photo_alternate</span>从图片创建</button>
+                  <button class="md-button text compact" id="bootExportBtn"><span class="material-icons">file_download</span>导出 PNG</button>
+                </div>
+              </div>
+              <div class="preview-stage boot-stage">
+                <canvas id="bootCanvas"></canvas>
+              </div>
+              <div class="preview-meta" id="bootMeta"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================ ABOUT =========================== -->
+        <section id="page-about" class="page">
+          <div class="page-header">
+            <div class="page-heading">
+              <h2>关于与许可</h2>
+              <p>亿方联发科工具箱 · InspireMTKTools v4.0.0</p>
+            </div>
+          </div>
+          <div class="about-grid">
+            <div class="card about-card">
+              <div class="about-hero">
+                <div class="about-mark">亿</div>
+                <div>
+                  <h3>InspireMTKTools</h3>
+                  <p>跨平台 MTK 工具箱，Electron 重写版。</p>
+                </div>
+              </div>
+              <p>本版本以 Electron + Material Design 2 重写：保留开机 Logo 编辑与 LK 引导修补，移除原工程文件导入/导出与卡刷包（update.zip）打包功能。</p>
+              <div class="about-actions">
+                <button class="md-button outlined" id="githubBtn"><span class="material-icons">code</span>GitHub</button>
+                <button class="md-button outlined" id="cnbBtn"><span class="material-icons">cloud</span>CNB</button>
+                <button class="md-button text" id="licenseBtn"><span class="material-icons">description</span>GPL-3.0 许可证</button>
+              </div>
+            </div>
+
+            <div class="card about-card">
+              <h4>功能</h4>
+              <ul class="feature-list">
+                <li><span class="material-icons">check_circle</span>Logo 容器解析、块预览、替换、按尺寸重打包、0x00/0xFF 填充</li>
+                <li><span class="material-icons">check_circle</span>RGB565 / BGRA8888 像素格式与 240×320×4 等竖屏布局识别</li>
+                <li><span class="material-icons">check_circle</span>LK ARM32 特征码与 AArch64 ADRP+ADD 启发式修补</li>
+                <li><span class="material-icons">check_circle</span>OPPO/Realme Fastboot 解锁补丁（lkpatcher 集成）</li>
+                <li><span class="material-icons">check_circle</span>自动备份、补丁前后校验、内核参数保护、fail-safe</li>
+              </ul>
+            </div>
+
+            <div class="card about-card">
+              <h4>开源与致谢</h4>
+              <p>本项目以 <strong>GNU GPL v3</strong> 发布。LK 补丁类别与 OPPO Fastboot 特征码参考 <a href="#" id="lkpatcherLink">R0rt1z2/lkpatcher</a>（GPL-3.0-or-later）。</p>
+              <p>Material Icons 与 Roboto 字体已本地化打包，运行时不访问 Google Fonts 或任何网络资源。</p>
+              <p class="muted">修改 bootloader 存在变砖风险；仅用于你拥有或已获授权的设备。</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="dropOverlay" class="drop-overlay hidden">
+    <div class="drop-card">
+      <span class="material-icons">file_download</span>
+      <strong>松开以打开文件</strong>
+      <span id="dropHint">当前页面会自动识别文件类型</span>
+    </div>
+  </div>
+
+  <div id="snackbar" class="snackbar hidden">
+    <span id="snackbarText"></span>
+    <button class="snackbar-action hidden" id="snackbarAction">打开</button>
+  </div>
+
+  <div id="dialogRoot"></div>
+  <input type="file" id="imagePicker" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif" hidden>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+{
+  "name": "inspire-mtk-tools",
+  "productName": "InspireMTKTools",
+  "version": "4.0.0",
+  "description": "亿方联发科工具箱 · MTK Logo 编辑器与 LK 引导程序修补器（Electron）",
+  "main": "electron/main.js",
+  "author": {
+    "name": "XiaoYangTech",
+    "email": "yangxiaoxu2041@qq.com"
+  },
+  "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/XiaoYangTech/InspireMTKTools.git"
+  },
+  "homepage": "https://github.com/XiaoYangTech/InspireMTKTools",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "test": "node --test test/logo.test.js test/sizes.test.js test/lk.test.js test/bootlogo.test.js",
+    "dist": "electron-builder --win portable",
+    "dist:dir": "electron-builder --win --dir"
+  },
+  "devDependencies": {
+    "@fontsource/material-icons": "^5.3.0",
+    "@fontsource/roboto": "^5.3.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.xiaoyangtech.inspiremtktools",
+    "productName": "InspireMTKTools",
+    "artifactName": "InspireMTKTools-${version}-portable.${ext}",
+    "asar": true,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "package.json",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.md",
+      "README.md",
+      "!**/*.map"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "portable"
+      ]
+    },
+    "portable": {
+      "artifactName": "InspireMTKTools-${version}-portable.exe"
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
