@@ -21,11 +21,12 @@
 }
 
 :root {
-  --md-primary: #1565c0;
-  --md-primary-dark: #0d47a1;
-  --md-primary-light: #42a5f5;
-  --md-primary-050: #e3f2fd;
-  --md-primary-100: #bbdefb;
+  /* Google Blue (Material 2 light) */
+  --md-primary: #1a73e8;
+  --md-primary-dark: #1557b0;
+  --md-primary-light: #4c8df6;
+  --md-primary-050: #e8f0fe;
+  --md-primary-100: #d2e3fc;
   --md-secondary: #00897b;
   --md-accent: #ff9800;
   --md-bg: #f3f5f8;
@@ -41,7 +42,7 @@
   --md-warning-bg: #fff3e0;
   --md-success: #2e7d32;
   --md-success-bg: #e8f5e9;
-  --md-info-bg: #e8f1fb;
+  --md-info-bg: #e8f0fe;
   --md-shadow-1: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.08);
   --md-shadow-2: 0 3px 6px rgba(0, 0, 0, 0.16), 0 3px 6px rgba(0, 0, 0, 0.1);
   --md-shadow-8: 0 8px 10px rgba(0, 0, 0, 0.14), 0 3px 14px rgba(0, 0, 0, 0.12);
@@ -54,11 +55,11 @@
 }
 
 body.dark {
-  --md-primary: #90caf9;
-  --md-primary-dark: #0d47a1;
-  --md-primary-light: #bbdefb;
-  --md-primary-050: rgba(144, 202, 249, 0.14);
-  --md-primary-100: rgba(144, 202, 249, 0.24);
+  --md-primary: #8ab4f8;
+  --md-primary-dark: #1557b0;
+  --md-primary-light: #aecbfa;
+  --md-primary-050: rgba(138, 180, 248, 0.14);
+  --md-primary-100: rgba(138, 180, 248, 0.24);
   --md-secondary: #4db6ac;
   --md-bg: #121212;
   --md-surface: #1e1e1e;
@@ -171,7 +172,7 @@ a:hover {
   align-items: center;
   gap: 16px;
   padding: 0 12px 0 20px;
-  background: var(--md-primary-dark);
+  background: var(--md-primary);
   color: #fff;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
   z-index: 20;
@@ -179,7 +180,7 @@ a:hover {
 }
 
 body.dark .app-bar {
-  background: #1b2431;
+  background: #16202c;
 }
 
 .app-bar-title {
@@ -216,11 +217,16 @@ body.dark .app-bar {
   gap: 2px;
 }
 
-.app-bar-icon {
+.app-bar-icon,
+.app-bar .icon-button {
   color: #fff;
 }
-.app-bar-icon:hover {
-  background: rgba(255, 255, 255, 0.14);
+.app-bar .icon-button .material-icons {
+  color: #fff;
+}
+.app-bar-icon:hover,
+.app-bar .icon-button:hover {
+  background: rgba(255, 255, 255, 0.16);
 }
 
 /* ------------------------------------------------------------------- layout */
@@ -252,16 +258,21 @@ body.dark .app-bar {
 .about-mark {
   width: 42px;
   height: 42px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #1565c0, #0d47a1);
-  color: #fff;
+  border-radius: 11px;
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
-  font-weight: 500;
   box-shadow: var(--md-shadow-1);
   flex: 0 0 auto;
+  overflow: hidden;
+}
+.brand-mark img,
+.about-mark img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
 }
 
 .brand-text {
@@ -480,7 +491,7 @@ body.dark .md-button.raised {
 }
 .md-button.raised:hover {
   box-shadow: var(--md-shadow-2);
-  background: #1976d2;
+  background: #1765cc;
 }
 body.dark .md-button.raised:hover {
   background: #a5d6ff;
