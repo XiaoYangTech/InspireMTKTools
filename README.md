@@ -1,4 +1,4 @@
-# 亿方联发科工具箱 · InspireMTKTools v4.0.0
+# 亿方联发科工具箱 · InspireMTKTools v1.0.0
 
 > 跨平台 **联发科（MTK）Android 工具箱**，Electron 重写版：
 > **开机 Logo 编辑器** + **LK 引导程序修补器**（Orange/Red State 警告与等待、dm-verity 警告、OPPO/Realme Fastboot 解锁）。
@@ -10,7 +10,7 @@
 - GitHub：<https://github.com/XiaoYangTech/InspireMTKTools>
 - CNB：<https://cnb.cool/InspireWorks/InspireMTKTools>
 
-> **v4.0.0 是完全重写。** 原有 Python/ttkbootstrap 代码已全部移除；本版使用 Electron + 原生 JavaScript + Material Design 2 风格界面。
+> **v1.0.0 是完全重写。** 原有 Python/ttkbootstrap 代码已全部移除；本版使用 Electron + 原生 JavaScript + Material Design 2 风格界面。
 > 按要求移除了 **工程文件（`.project` / `header`）导入导出** 与 **卡刷包（`update.zip`）打包** 功能。
 
 ---
@@ -82,7 +82,7 @@
 npm install          # 安装 Electron 等开发依赖
 npm start            # 启动应用
 npm test             # 核心单元/集成测试（node:test）
-npm run dist         # 生成 Windows 便携版（dist/InspireMTKTools-4.0.0-portable.exe）
+npm run dist         # 生成 Windows 便携版（dist/InspireMTKTools-1.0.0-portable.exe）
 ```
 
 国内网络安装 Electron 时可设置镜像：

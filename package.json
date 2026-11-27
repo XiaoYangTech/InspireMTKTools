@@ -1,7 +1,7 @@
 {
   "name": "inspire-mtk-tools",
   "productName": "InspireMTKTools",
-  "version": "4.0.0",
+  "version": "1.0.0",
   "description": "亿方联发科工具箱 · MTK Logo 编辑器与 LK 引导程序修补器（Electron）",
   "main": "electron/main.js",
   "author": {

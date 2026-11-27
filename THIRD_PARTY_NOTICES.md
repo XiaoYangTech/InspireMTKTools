@@ -1,6 +1,6 @@
 # Third-party notices / 第三方组件与致谢
 
-InspireMTKTools v4.0.0 is licensed under **GPL-3.0-or-later**. The following
+InspireMTKTools v1.0.0 is licensed under **GPL-3.0-or-later**. The following
 components, data, and prior work are acknowledged.
 
 ## Runtime / build
@@ -50,7 +50,7 @@ behavioral facts are used; no source code from those projects is copied.
 The MTK LOGO container format (512-byte header, zlib block table, RGB565 /
 BGRA8888 pixels) and the LK image layout were documented by the previous
 Python version of this project from static reverse engineering of the 2011
-LogoBuilder utility. That code has been removed in v4.0.0; this repository is a
+LogoBuilder utility. That code has been removed in v1.0.0; this repository is a
 new Electron/JavaScript implementation. No proprietary firmware, vendor
 binaries, or original LogoBuilder files are distributed here.
 
