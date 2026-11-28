@@ -539,6 +539,8 @@ body.dark .md-button.raised:hover {
 }
 
 .icon-button {
+  position: relative;
+  overflow: hidden;
   width: 40px;
   height: 40px;
   border: none;
@@ -1770,9 +1772,11 @@ body.dark .snackbar-action {
 }
 
 /* Theme switch: circular reveal from the app-bar icon. */
+::view-transition-group(root),
+::view-transition-image-pair(root),
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation: none;
+  animation: none !important;
   mix-blend-mode: normal;
 }
 ::view-transition-old(root) {
@@ -1780,4 +1784,5 @@ body.dark .snackbar-action {
 }
 ::view-transition-new(root) {
   z-index: 2;
+  will-change: clip-path;
 }

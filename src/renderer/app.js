@@ -297,7 +297,7 @@ function showResult(title, body, { wide = true, actions = [] } = {}) {
 function installRipple() {
   document.addEventListener('pointerdown', (event) => {
     const target = event.target.closest('.md-button, .icon-button, .nav-item, .text-button');
-    if (!target || target.disabled) return;
+    if (!target || target.disabled || target.id === 'themeToggle') return;
     const rect = target.getBoundingClientRect();
     const size = Math.max(rect.width, rect.height);
     const ripple = document.createElement('span');
@@ -353,7 +353,7 @@ function toggleTheme(event) {
       document.documentElement.animate(
         { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
         {
-          duration: 560,
+          duration: 500,
           easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
           pseudoElement: '::view-transition-new(root)',
           fill: 'both',
