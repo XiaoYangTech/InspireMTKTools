@@ -334,6 +334,35 @@ function applyTheme(theme) {
   localStorage.setItem('inspire-theme', theme);
 }
 
+function toggleTheme(event) {
+  const next = state.theme === 'dark' ? 'light' : 'dark';
+  const button = $('#themeToggle');
+  const rect = button.getBoundingClientRect();
+  // Always originate at the icon itself. A synthetic/keyboard click reports
+  // 0,0, which would make the reveal appear to start from the top-left.
+  const x = rect.left + rect.width / 2;
+  const y = rect.top + rect.height / 2;
+  if (typeof document.startViewTransition !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    applyTheme(next);
+    return;
+  }
+  const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+  const transition = document.startViewTransition(() => applyTheme(next));
+  transition.ready
+    .then(() => {
+      document.documentElement.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        {
+          duration: 560,
+          easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+          pseudoElement: '::view-transition-new(root)',
+          fill: 'both',
+        }
+      );
+    })
+    .catch(() => {});
+}
+
 // ---------------------------------------------------------------------------
 // Logo page
 // ---------------------------------------------------------------------------
@@ -1201,7 +1230,7 @@ async function init() {
 
   $$('.nav-item').forEach((item) => item.addEventListener('click', () => showPage(item.dataset.page)));
   $('#aboutBtn').addEventListener('click', () => showPage('about'));
-  $('#themeToggle').addEventListener('click', () => applyTheme(state.theme === 'dark' ? 'light' : 'dark'));
+  $('#themeToggle').addEventListener('click', toggleTheme);
 
   $('#logoOpenBtn').addEventListener('click', () => void guard(openLogoDialog));
   $('#logoEmptyOpen').addEventListener('click', () => void guard(openLogoDialog));

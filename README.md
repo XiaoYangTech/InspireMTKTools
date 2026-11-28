@@ -1,137 +1,115 @@
-# 亿方联芯助手 v1.0.0
+<p align="center">
+  <img src="build/icon.png" width="128" alt="亿方联芯助手图标">
+</p>
 
-> 跨平台 **联发科（MTK）芯片镜像修改工具**：
-> **开机 Logo 编辑器** + **LK 引导程序修补器**（开机警告、dm-verity 警告、OPPO/Realme Fastboot 解锁）。
+<h1 align="center">亿方联芯助手</h1>
 
+<p align="center">
+  <a href="https://github.com/XiaoYangTech/InspireMTKTools">GitHub</a> ·
+  <a href="https://cnb.cool/InspireWorks/InspireMTKTools">CNB</a>
+</p>
 
-- GitHub：<https://github.com/XiaoYangTech/InspireMTKTools>
-- CNB：<https://cnb.cool/InspireWorks/InspireMTKTools>
-
----
-
-## 界面预览
-
-| 开机 Logo | LK 引导修补 |
-|---|---|
-| ![Logo 编辑器](docs/images/logo.png) | ![LK 修补](docs/images/lk.png) |
-
-| 第二屏 boot_logo | 深色主题 |
-|---|---|
-| ![boot_logo](docs/images/boot.png) | ![深色主题](docs/images/dark.png) |
-
-| 启动页 | 关于 |
-|---|---|
-| ![启动页](docs/images/main.png) | ![关于](docs/images/about.png) |
+<p align="center">联发科芯片镜像修改专家 · 开机 Logo 编辑 / LK 引导修补</p>
 
 ---
 
-## 功能
+## 简介
 
-### A. 开机 Logo（`logo.bin` / `logo.img`）
+亿方联芯助手是亿方运维开发组基于 LogoBuilder 等闭源旧工具和 LKPatcher 等开源项目博采众长开发的联发科处理器 LOGO 和 LK 修补工具，可以实现修改联发科处理器设备第一屏 LOGO、去除解除 BL 后的警告和等待时长、解除 OPPO/真我机型无法使用 FASTBOOT 限制等功能，相较于同类工具更现代化、可视化、自主可控、支持国产信创系统。
 
-- 解析 MTK LOGO 分区镜像：512 字节头（magic `0x58881688`）+ 块表 + zlib 块。
-- 解出每一张图（RGB565 / BGRA8888），在界面中预览、替换、导出 PNG。
-- 重新打包为完整分区镜像，可按原文件大小用 `0x00` / `0xFF` 填充，直接 `fastboot flash logo`。
-- **未修改块复用原始 zlib 压缩流**，不重新压缩；修改过的块才重新编码。
-- 尺寸识别：内置 `sizes.txt`（50 项）+ 解压长度反查 + 相邻块投票 + 宽高比候选。
-- 同长度布局判别：`307200` 字节同时可能是 `320x480x2` 与 `240x320x4`，按 alpha 字节分布自动判别。
-- 尺寸未命中的块可以手动指定宽高/色深，再作为图像块编辑。
-- **不包含**：工程文件导入/导出、CWM/TWRP `update.zip` 卡刷包生成。
+软件可在 Windows、macOS、Linux（含信创平台）运行，无需安装额外的 Python 环境。仓库名为 `InspireMTKTools`，软件中文名为「亿方联芯助手」。
 
-### B. 第二屏 `boot_logo`
+## 界面截图
 
-- 读取无头 RGB565 裸数据：`长度 = 宽 × 高 × 2`。
-- 由长度自动推断分辨率，或手动指定；导出 PNG；从图片创建新的 `boot_logo`。
+<p align="center">
+  <img src="docs/images/logo.png" alt="开机 Logo 编辑"><br>
+  开机 Logo：预览、替换与重新打包
+</p>
 
-### C. LK 引导程序修补（`lk.img` / `lk.bin`）
+<p align="center">
+  <img src="docs/images/lk.png" alt="LK 引导修补"><br>
+  LK 引导修补：扫描补丁点、查看证据并安全应用
+</p>
 
-- 解析 MTK 512 字节头分区镜像，也支持无头裸 LK payload；自动识别 ARM32 Thumb-2 / AArch64。
-- **ARM32**：精确特征码匹配 —— Orange/Red State 分发器、dm-verity 检查函数。
-- **AArch64**：不依赖 capstone，内置最小指令解码器，扫描 `ADRP+ADD` 警告字符串引用 → 回溯函数入口 → 按警告文本、`cmp` 状态链、延时常量分类；入口改写为 `mov w0, wzr; ret`。
-- **OPPO/Realme Fastboot 解锁**：集成 [lkpatcher](https://github.com/R0rt1z2/lkpatcher) 的 `fastboot` 补丁类别，改写 `oplusreserve` 解锁位检查函数，使其返回 0（已解锁）。
-- 安全机制：
-  - 写入前自动生成 `*_original_backup.img`；
-  - 补丁前后校验文件大小、MTK 头、内核参数（`androidboot.*` / `verifiedbootstate` / `veritymode` / `androidboot.atm`）出现次数；
-  - 差异区间必须落在预期范围；
-  - 识别不到补丁点时不写文件（fail-safe）；
-  - A/B 槽位提醒。
+<p align="center">
+  <img src="docs/images/boot.png" alt="第二屏 boot_logo"><br>
+  第二屏 boot_logo：读取、导出与从图片创建
+</p>
 
-> lkpatcher 集成范围：补丁类别（`fastboot` / `orange_state` / `red_state` / `dm_verity`）与其特征码事实。
-> lkpatcher 的分区列举/替换、证书绕过、安全策略补丁等属于独立的重型功能，本版未包含。
+## 功能特性
 
-### D. 界面
-
-- 顶部应用栏、导航抽屉、卡片、Snackbar、深浅色主题。
-- 深色/浅色主题切换，选择记忆在 `localStorage`。
-- 中文界面；文件对话框、拖放、`Ctrl+O` / `Ctrl+S` 快捷键。
-
----
+- **开机 Logo 编辑**：解析 MTK `logo.bin` / `logo.img` 的 512 字节头、块表和 zlib 块，预览、替换图像并重新打包为可 fastboot 刷写的分区镜像。
+- **未知尺寸自动匹配**：解压长度不在尺寸表时，自动按相同长度或相邻块的宽高匹配；所有块都能直接预览，也可以手动选择候选尺寸。
+- **实时尺寸预览**：在「设置尺寸」中切换候选或手动输入宽高、色深时，图像立即刷新，不用先保存再查看。
+- **未修改块保持原样**：没有编辑过的块复用原始压缩数据，尽量保持与原始镜像一致；只有修改过的块才重新编码。
+- **第二屏 boot_logo**：读取老 MTK 机型的无头 RGB565 第二屏数据，自动推断分辨率，导出 PNG 或从图片创建。
+- **LK 引导修补**：支持 ARM32 / AArch64 LK 镜像，去除 Orange/Red State 开机警告与等待时长、dm-verity 警告。
+- **OPPO / 真我 Fastboot 解锁**：集成 LKPatcher 的 Fastboot 补丁，解除 OPPO、Realme 等机型无法使用 Fastboot 的限制。
+- **安全机制**：写入前自动备份，补丁前后校验文件大小、MTK 头、内核启动参数和差异区间；识别不到补丁点时不会写文件。
+- **桌面体验**：支持拖放打开、`Ctrl+O` / `Ctrl+S` 快捷键和深/浅色主题切换。
 
 ## 快速开始
 
 需要 **Node.js 20+**。
 
 ```bash
-npm install          # 安装 Electron 等开发依赖
-npm start            # 启动应用
-npm test             # 核心单元/集成测试（node:test）
-npm run dist         # 生成 Windows 便携版（dist/InspireMTKTools-1.0.0-portable.exe）
+npm install     # 安装依赖
+npm start       # 启动应用
+npm test        # 运行核心测试
 ```
 
-国内网络安装 Electron 时可设置镜像：
+如只需运行，直接执行 `npm start` 即可；源码中的核心模块位于 `src/core`，可以单独用 Node.js 调用。
 
-```bash
-set ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/   # Windows cmd
-npm install
+## 使用说明
+
+### 开机 Logo
+
+1. 打开 `logo.bin` / `logo.img`。
+2. 在左侧选择图像块，右侧会显示预览。
+3. 点击「替换图片」选择新图，或直接导出 PNG。
+4. 尺寸未知的块会显示「自动匹配」，可以点击「设置尺寸」确认或修改。
+5. 点击「保存镜像」，按需填充到原分区大小。
+
+### LK 引导修补
+
+1. 打开 `lk.img` / `lk.bin`。
+2. 查看扫描结果和每个补丁点的证据。
+3. 勾选需要的补丁，点击「应用补丁」。
+4. 工具会先备份原文件，再生成 `*_patched.img` 并自动校验。
+5. 如设备为 A/B 分区，请两个槽位都刷写。
+
+### 第二屏 boot_logo
+
+打开裸 `boot_logo` 文件即可预览；也可以从图片创建，或导出 PNG。
+
+## 项目结构
+
+```text
+electron/            Electron 主进程与 preload（文件、对话框、IPC、写盘）
+src/core/             核心逻辑：Logo 容器、像素、尺寸推断、LK 解析与补丁
+src/renderer/         界面（HTML/CSS/JS，无框架、无打包器）
+src/assets/           sizes.txt、字体与图标
+test/                 node:test 单元/集成测试
+build/                应用图标
+docs/images/          README 截图
 ```
 
-### 使用
+## 安全提示
 
-1. **开机 Logo**：打开 `logo.bin` / `logo.img` → 左侧选择图像块 → 预览并替换 → “保存镜像” → 选择输出文件。
-2. **LK 修补**：打开 `lk.img` / `lk.bin` → 查看候选与证据 → 勾选补丁点 → “应用补丁” → 自动备份并生成 `*_patched.img` → 校验结果。
-3. **第二屏**：打开裸 `boot_logo` 或从图片创建 → 导出 PNG / 保存。
+修改 bootloader / logo 分区有变砖风险，请务必先备份，并确认设备属于你或已获得授权。
 
----
+- LK 补丁只处理补丁点，不会修改 `androidboot.*` 等内核启动参数；
+- 不绕过 AVB2 / vbmeta 等更高层校验；
+- AArch64 补丁为启发式识别，识别失败时工具会安全退出，不会写入文件；
+- A/B 设备请两个槽位都刷写；
+- 部分机型需要先解锁 seccfg 或关闭 SBC 才能启动修改后的 LK。
 
-## 安全与免责声明
+## 致谢
 
-1. 修改 **bootloader / logo 分区** 有变砖风险。请先备份，确认设备属于你或已获得授权。
-2. LK 补丁只处理补丁点；不会修改 `androidboot.*` 等内核启动参数，也不会绕过 AVB2/vbmeta 等更高层校验。
-3. AArch64 识别是启发式算法（已在合成样本与公开逆向结论上验证）；不同厂商 LK 可能识别失败，此时工具 fail-safe 不写文件。
-4. A/B 设备请把 `lk` / `lk2`（或 `lk_a` / `lk_b`）两个槽位都刷写。
-5. 刷写前请确认已解锁 bootloader / seccfg；部分机型需要先关闭 SBC。
-6. 本项目仅用于合法设备维护与学习研究。
+- **LogoBuilder**：2011–2015 年的闭源 MTK Logo 工具，本项目在格式研究和行为对照上参考了它。
+- **LKPatcher**：<https://github.com/R0rt1z2/lkpatcher>，LK 补丁类别与 OPPO/真我 Fastboot 特征码参考该项目（GPL-3.0-or-later）。
+- **亿方运维开发组**：项目设计、开发与维护。
 
----
+## 许可证
 
-## 目录结构
-
-```
-electron/            Electron 主进程与 preload（IPC、文件对话框、写盘）
-src/core/            纯 Node 核心：logo 容器、像素、尺寸、LK 解析/扫描/补丁
-src/renderer/        界面（HTML/CSS/JS，无框架、无打包器）
-src/assets/          sizes.txt、字体
-test/                node:test 测试与合成样本生成器
-build/               应用图标与 electron-builder 资源
-docs/images/         README 截图
-```
-
-核心模块可以独立用 Node 调用（`src/core/*.js` 均为 CommonJS），便于脚本化或二次开发。
-
----
-
-## lkpatcher 与第三方
-
-- LK 补丁类别、OPPO/Realme Fastboot 特征码来自 [R0rt1z2/lkpatcher](https://github.com/R0rt1z2/lkpatcher)（GPL-3.0-or-later）。
-- 原版 LogoBuilder 格式逆向资料、社区特征码事实来源见旧版仓库历史与 `THIRD_PARTY_NOTICES.md`。
-- 本项目以 **GNU GPL v3** 发布，完整文本见 [LICENSE](LICENSE)。
-
----
-
-## 许可
-
-Copyright (C) 2026 XiaoYangTech / 亿方联芯助手 contributors.
-
-This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
-
-This program is distributed in the hope that it will be useful, but **WITHOUT ANY WARRANTY**; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+本项目基于 [GPL-3.0](LICENSE) 开源。

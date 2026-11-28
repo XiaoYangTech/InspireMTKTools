@@ -247,14 +247,6 @@ body.dark .app-bar {
   overflow-y: auto;
 }
 
-.drawer-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 20px 16px;
-}
-
-.brand-mark,
 .about-mark {
   width: 42px;
   height: 42px;
@@ -267,27 +259,11 @@ body.dark .app-bar {
   flex: 0 0 auto;
   overflow: hidden;
 }
-.brand-mark img,
 .about-mark img {
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
-}
-
-.brand-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.brand-text strong {
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.2px;
-}
-.brand-text span {
-  font-size: 11px;
-  color: var(--md-on-medium);
 }
 
 .drawer-section-label {
@@ -1791,4 +1767,17 @@ body.dark .snackbar-action {
     transform: scale(2.6);
     opacity: 0;
   }
+}
+
+/* Theme switch: circular reveal from the app-bar icon. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 2;
 }
