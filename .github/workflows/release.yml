@@ -179,7 +179,7 @@ jobs:
             --source-username github-actions \
             --source-token "$GH_TOKEN" \
             --tag "$TAG"
-          ASSET_COUNT=$(find . -type f \( -name "*.exe" -o -name "*.dmg" -o -name "*.deb" -o -name "*.AppImage" \) | wc -l)
+          ASSET_COUNT=$(find . -type f \( -name "*.exe" -o -name "*.dmg" -o -name "*.deb" -o -name "*.AppImage" \) | wc -l | tr -d ' ')
           [ "$ASSET_COUNT" -gt 0 ] || { echo "::error::GitHub Release 中没有可同步的安装包"; exit 1; }
           find . -type f \( -name "*.exe" -o -name "*.dmg" -o -name "*.deb" -o -name "*.AppImage" \) | while read -r f; do
             n=0
