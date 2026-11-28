@@ -19,6 +19,7 @@
     "dev": "electron . --dev",
     "test": "node --test test/logo.test.js test/sizes.test.js test/lk.test.js test/bootlogo.test.js",
     "build": "electron-builder --publish never",
+    "prebuild:win:x64": "node node_modules/electron/install.js",
     "build:win:x64": "electron-builder --win nsis --x64 --publish never -c.electronDist=node_modules/electron/dist",
     "build:linux:x64": "electron-builder --linux AppImage deb --x64 --publish never",
     "build:linux:arm64": "electron-builder --linux AppImage deb --arm64 --publish never",
