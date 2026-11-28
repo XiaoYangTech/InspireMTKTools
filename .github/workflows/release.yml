@@ -1,0 +1,226 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  create-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -e
+          TAG="${GITHUB_REF_NAME}"
+          if [ -f RELEASE_NOTES.md ]; then
+            TITLE=$(head -n 1 RELEASE_NOTES.md | sed 's/^## //')
+            gh release create "$TAG" --title "$TITLE" --notes-file RELEASE_NOTES.md 2>/dev/null \
+              || gh release edit "$TAG" --title "$TITLE" --notes-file RELEASE_NOTES.md
+          else
+            gh release create "$TAG" --title "$TAG" --generate-notes 2>/dev/null \
+              || gh release view "$TAG" > /dev/null
+          fi
+
+  build-windows:
+    needs: create-release
+    runs-on: windows-latest
+    env:
+      GH_REPO: ${{ github.repository }}
+      CSC_IDENTITY_AUTO_DISCOVERY: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:win:x64
+      - name: Verify NSIS installer and app bundle
+        shell: pwsh
+        run: |
+          $exes = @(Get-ChildItem dist -Filter '*Setup*.exe' -File)
+          if ($exes.Count -ne 1) { throw "dist 下应恰好有 1 个 Setup.exe，实际 $($exes.Count) 个" }
+          $exe = $exes[0]
+          if ($exe.Length -lt 30MB) { throw "安装包体积异常：$([math]::Round($exe.Length / 1MB, 1)) MiB" }
+
+          $stream = [System.IO.File]::OpenRead($exe.FullName)
+          try {
+            $buffer = New-Object byte[] (8MB)
+            $read = $stream.Read($buffer, 0, $buffer.Length)
+            $text = [System.Text.Encoding]::ASCII.GetString($buffer, 0, $read)
+          } finally {
+            $stream.Close()
+          }
+          if (-not $text.Contains('requireAdministrator')) {
+            throw "安装包未声明 requireAdministrator（UAC 管理员权限）：$($exe.Name)"
+          }
+          if (-not (Test-Path 'dist\win-unpacked\resources\app.asar')) {
+            throw "未找到 dist\win-unpacked\resources\app.asar"
+          }
+          Write-Host "OK: $($exe.Name) 已声明 requireAdministrator，app.asar 存在"
+      - name: Upload to GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Get-ChildItem dist -Filter '*.exe' -File | ForEach-Object {
+            gh release upload $env:GITHUB_REF_NAME $_.FullName --clobber
+          }
+
+  build-linux:
+    needs: create-release
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+    env:
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ruby ruby-dev rubygems build-essential
+          sudo gem install --no-document fpm
+      - run: npm run build:linux:${{ matrix.arch }}
+      - name: Verify Linux packages
+        run: |
+          set -e
+          ls -lh dist
+          test -n "$(find dist -maxdepth 1 -name '*.AppImage' -print -quit)" || { echo "::error::未生成 AppImage"; exit 1; }
+          test -n "$(find dist -maxdepth 1 -name '*.deb' -print -quit)" || { echo "::error::未生成 deb"; exit 1; }
+      - name: Upload to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for file in dist/*.AppImage dist/*.deb; do
+            [ -f "$file" ] && gh release upload ${{ github.ref_name }} "$file" --clobber
+          done
+
+  build-macos:
+    needs: create-release
+    runs-on: macos-latest
+    env:
+      GH_REPO: ${{ github.repository }}
+      CSC_IDENTITY_AUTO_DISCOVERY: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:mac:arm64
+      - name: Verify DMG
+        run: |
+          set -e
+          ls -lh dist
+          test -n "$(find dist -maxdepth 1 -name '*.dmg' -print -quit)" || { echo "::error::未生成 dmg"; exit 1; }
+      - name: Upload to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload ${{ github.ref_name }} dist/*.dmg --clobber
+
+  # Mirror the GitHub Release and all assets to CNB.
+  # Requires a repository secret CNB_TOKEN with repo-release:rw permission.
+  sync-cnb:
+    needs: [build-windows, build-linux, build-macos]
+    runs-on: ubuntu-latest
+    env:
+      GH_REPO: ${{ github.repository }}
+      CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+    steps:
+      - name: Install gsync
+        run: |
+          git clone --depth 1 https://cnb.cool/5.5/CNB/sync/gsync.git /tmp/gsync-src
+          cd /tmp/gsync-src
+          mkdir -p "$HOME/.local/bin"
+          go build -o "$HOME/.local/bin/gsync" .
+          "$HOME/.local/bin/gsync" --help | head -5
+      - name: Create CNB Release
+        run: |
+          export PATH="$HOME/.local/bin:$HOME/go/bin:$PATH"
+          gsync releases create \
+            --source-repo https://cnb.cool/InspireWorks/InspireMTKTools.git \
+            --source-username cnb \
+            --source-token "$CNB_TOKEN" \
+            --tags "$GITHUB_REF_NAME" \
+            || echo "CNB Release may already exist; continue with upload."
+      - name: Sync Release assets to CNB
+        run: |
+          set -e
+          export PATH="$HOME/.local/bin:$HOME/go/bin:$PATH"
+          TAG="$GITHUB_REF_NAME"
+          DL_DIR=/tmp/release-assets
+          rm -rf "$DL_DIR" && mkdir -p "$DL_DIR" && cd "$DL_DIR"
+          gsync releases download \
+            --source-repo https://github.com/XiaoYangTech/InspireMTKTools.git \
+            --source-username github-actions \
+            --source-token "$GH_TOKEN" \
+            --tag "$TAG"
+          ASSET_COUNT=$(find . -type f \( -name "*.exe" -o -name "*.dmg" -o -name "*.deb" -o -name "*.AppImage" \) | wc -l)
+          [ "$ASSET_COUNT" -gt 0 ] || { echo "::error::GitHub Release 中没有可同步的安装包"; exit 1; }
+          find . -type f \( -name "*.exe" -o -name "*.dmg" -o -name "*.deb" -o -name "*.AppImage" \) | while read -r f; do
+            n=0
+            until gsync releases upload \
+              --target-repo https://cnb.cool/InspireWorks/InspireMTKTools.git \
+              --target-username cnb \
+              --target-token "$CNB_TOKEN" \
+              --tag "$TAG" \
+              --files "$f"; do
+              n=$((n+1))
+              if [ "$n" -ge 3 ]; then
+                echo "::error::上传 $f 到 CNB 失败（已重试 3 次）"
+                exit 1
+              fi
+              echo "上传 $f 失败，10 秒后重试（第 $n 次）"
+              sleep 10
+            done
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Sync CNB Release title, notes and latest flag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TAG="$GITHUB_REF_NAME"
+          INFO=$(gh release view "$TAG" --json name,body,isPrerelease)
+          PRERELEASE=$(echo "$INFO" | jq -r .isPrerelease)
+          if [ "$PRERELEASE" = "true" ]; then MAKE_LATEST=false; else MAKE_LATEST=true; fi
+          RID=$(curl -sf -H "Authorization: Bearer $CNB_TOKEN" -H "Accept: application/json" \
+            "https://api.cnb.cool/InspireWorks/InspireMTKTools/-/releases/tags/$TAG" | jq -r .id)
+          echo "$INFO" | jq -c --arg make_latest "$MAKE_LATEST" \
+            '{name: .name, body: .body, make_latest: $make_latest}' | curl -sf -X PATCH \
+            -H "Authorization: Bearer $CNB_TOKEN" -H "Accept: application/json" -H "Content-Type: application/json" \
+            --data-binary @- \
+            "https://api.cnb.cool/InspireWorks/InspireMTKTools/-/releases/$RID"
+          if [ "$PRERELEASE" = "true" ]; then
+            echo "CNB Release 已同步（预发布，不标记 latest）"
+          else
+            CNB_LATEST=$(curl -sf -H "Authorization: Bearer $CNB_TOKEN" -H "Accept: application/json" \
+              "https://api.cnb.cool/InspireWorks/InspireMTKTools/-/releases/latest" | jq -r .tag_name)
+            echo "CNB latest = $CNB_LATEST"
+            [ "$CNB_LATEST" = "$TAG" ] || { echo "::error::CNB latest 异常：期望 $TAG，实际 $CNB_LATEST"; exit 1; }
+          fi

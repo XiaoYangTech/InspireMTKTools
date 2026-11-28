@@ -19,6 +19,19 @@
 
 软件可在 Windows、macOS、Linux（含信创平台）运行，无需安装额外的 Python 环境。仓库名为 `InspireMTKTools`，软件中文名为「亿方联芯助手」。
 
+## 下载安装
+
+前往 Releases 下载对应平台的安装包：
+
+- [GitHub Releases](https://github.com/XiaoYangTech/InspireMTKTools/releases)
+- [CNB Releases](https://cnb.cool/InspireWorks/InspireMTKTools/-/releases)（国内镜像）
+
+| 平台 | 安装包 |
+|---|---|
+| Windows x64 | `InspireMTKTools-1.0.0-Setup.exe`（NSIS，需管理员权限） |
+| Linux x64 / arm64 | `InspireMTKTools-1.0.0-x64.AppImage` / `.deb`、`InspireMTKTools-1.0.0-arm64.AppImage` / `.deb` |
+| macOS arm64 | `InspireMTKTools-1.0.0-arm64.dmg` |
+
 ## 界面截图
 
 <p align="center">
@@ -57,6 +70,31 @@ npm install     # 安装依赖
 npm start       # 启动应用
 npm test        # 运行核心测试
 ```
+
+### 打包
+
+```bash
+npm run build:win:x64      # Windows x64 NSIS 安装包
+npm run build:linux:x64    # Linux x64 AppImage + deb
+npm run build:linux:arm64  # Linux arm64 AppImage + deb
+npm run build:mac:arm64    # macOS arm64 dmg
+```
+
+### 自动发布
+
+推送 `v*` 标签会触发 [.github/workflows/release.yml](.github/workflows/release.yml)，自动完成：
+
+1. 创建 GitHub Release（标题与正文来自 [RELEASE_NOTES.md](RELEASE_NOTES.md)）；
+2. 构建 Windows NSIS 安装包、Linux x64/arm64 的 AppImage 与 deb、macOS arm64 dmg；
+3. 上传到 GitHub Release；
+4. 通过 gsync 和 CNB API 同步 Release、附件、标题正文与最新版本标记到 CNB。
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+> CNB 同步需要在该 GitHub 仓库的 Actions Secrets 中配置 `CNB_TOKEN`（CNB access token，需要 `repo-release:rw` 权限）。未配置时 GitHub Release 仍会正常创建和上传，只有 `sync-cnb` 任务会失败。
 
 如只需运行，直接执行 `npm start` 即可；源码中的核心模块位于 `src/core`，可以单独用 Node.js 调用。
 
@@ -109,6 +147,10 @@ docs/images/          README 截图
 - **LogoBuilder**：2011–2015 年的闭源 MTK Logo 工具，本项目在格式研究和行为对照上参考了它。
 - **LKPatcher**：<https://github.com/R0rt1z2/lkpatcher>，LK 补丁类别与 OPPO/真我 Fastboot 特征码参考该项目（GPL-3.0-or-later）。
 - **亿方运维开发组**：项目设计、开发与维护。
+
+## 版本代号
+
+v1.0.0 的代号为「破壁」，取自中国科技、计算机芯片和系统自主崛起之路上一次次突破封锁、把不可用变成可用的过程。后续版本将继续沿着这条脉络命名，详见 [docs/CODENAMES.md](docs/CODENAMES.md)。
 
 ## 许可证
 
