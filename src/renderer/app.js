@@ -347,6 +347,8 @@ function toggleTheme(event) {
     return;
   }
   const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+  document.documentElement.style.setProperty('--vt-x', `${x}px`);
+  document.documentElement.style.setProperty('--vt-y', `${y}px`);
   const transition = document.startViewTransition(() => applyTheme(next));
   transition.ready
     .then(() => {

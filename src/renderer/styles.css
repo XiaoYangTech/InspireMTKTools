@@ -1784,5 +1784,7 @@ body.dark .snackbar-action {
 }
 ::view-transition-new(root) {
   z-index: 2;
-  will-change: clip-path;
+  /* Hide the new snapshot until the JS reveal starts, so there is no flash
+     of the finished theme before the circle expands. */
+  clip-path: circle(0px at var(--vt-x, 100%) var(--vt-y, 0%));
 }
