@@ -21,7 +21,7 @@
 | 平台 | 文件 |
 |---|---|
 | Windows x64 | `InspireMTKTools-1.0.0-Setup.exe`（NSIS，需管理员权限） |
-| Linux x64 / arm64 | `InspireMTKTools-1.0.0-x64.AppImage` / `.deb`、`InspireMTKTools-1.0.0-arm64.AppImage` / `.deb` |
+| Linux x64 / arm64 | `InspireMTKTools-1.0.0-x86_64.AppImage` / `InspireMTKTools-1.0.0-amd64.deb`、`InspireMTKTools-1.0.0-arm64.AppImage` / `InspireMTKTools-1.0.0-arm64.deb` |
 | macOS arm64 | `InspireMTKTools-1.0.0-arm64.dmg` |
 
 > Windows 安装包未做商业代码签名，SmartScreen 可能提示「未知发布者」；macOS 包未公证，首次打开如被 Gatekeeper 拦截，请右键选择「打开」。
