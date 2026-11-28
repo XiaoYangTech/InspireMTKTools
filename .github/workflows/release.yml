@@ -209,17 +209,17 @@ jobs:
           INFO=$(gh release view "$TAG" --json name,body,isPrerelease)
           PRERELEASE=$(echo "$INFO" | jq -r .isPrerelease)
           if [ "$PRERELEASE" = "true" ]; then MAKE_LATEST=false; else MAKE_LATEST=true; fi
-          RID=$(curl -sf -H "Authorization: Bearer $CNB_TOKEN" -H "Accept: application/json" \
+          RID=$(curl -sf -H "Authorization: token $CNB_TOKEN" -H "Accept: application/json" \
             "https://api.cnb.cool/InspireWorks/InspireMTKTools/-/releases/tags/$TAG" | jq -r .id)
           echo "$INFO" | jq -c --arg make_latest "$MAKE_LATEST" \
             '{name: .name, body: .body, make_latest: $make_latest}' | curl -sf -X PATCH \
-            -H "Authorization: Bearer $CNB_TOKEN" -H "Accept: application/json" -H "Content-Type: application/json" \
+            -H "Authorization: token $CNB_TOKEN" -H "Accept: application/json" -H "Content-Type: application/json" \
             --data-binary @- \
             "https://api.cnb.cool/InspireWorks/InspireMTKTools/-/releases/$RID"
           if [ "$PRERELEASE" = "true" ]; then
             echo "CNB Release 已同步（预发布，不标记 latest）"
           else
-            CNB_LATEST=$(curl -sf -H "Authorization: Bearer $CNB_TOKEN" -H "Accept: application/json" \
+            CNB_LATEST=$(curl -sf -H "Authorization: token $CNB_TOKEN" -H "Accept: application/json" \
               "https://api.cnb.cool/InspireWorks/InspireMTKTools/-/releases/latest" | jq -r .tag_name)
             echo "CNB latest = $CNB_LATEST"
             [ "$CNB_LATEST" = "$TAG" ] || { echo "::error::CNB latest 异常：期望 $TAG，实际 $CNB_LATEST"; exit 1; }

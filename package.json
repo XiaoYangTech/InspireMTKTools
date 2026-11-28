@@ -75,7 +75,7 @@
     },
     "linux": {
       "category": "Utility",
-      "icon": "build/icon.png",
+      "icon": "build/linux-icons",
       "maintainer": "The InspireWorks Development Team <https://github.com/XiaoYangTech/InspireMTKTools>",
       "artifactName": "InspireMTKTools-${version}-${arch}.${ext}",
       "target": [
