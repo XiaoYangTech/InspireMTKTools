@@ -7,7 +7,7 @@ const zlib = require('node:zlib');
 const { buildLogoBytes, thumbnailRGBA, zlib: helperZlib } = require('./support/helpers');
 const { LogoSize, SizeDB } = require('../src/core/sizes');
 const { parseLogo, serializeLogo, summarize, replaceBlock, assignBlockSize, blockToRGBA, blockThumbnail, defaultHeader, HEADER_SIZE } = require('../src/core/logo');
-const { encodeFromRGBA } = require('../src/core/pixel');
+const { encodeFromRGBA, decodeToRGBA } = require('../src/core/pixel');
 
 test('logo container round-trips untouched blocks byte-for-byte', () => {
   const sizeA = new LogoSize(38, 54, 4);
@@ -85,6 +85,34 @@ test('unknown-size block can be assigned a layout and keeps its compressed strea
   const out = serializeLogo(parsed);
   assert.deepEqual(out, file);
   assert.deepEqual(blockToRGBA(parsed.blocks[0]), raw);
+});
+
+test('unknown-size blocks auto-match a sibling size and stay previewable', () => {
+  const known = new LogoSize(38, 54, 4);
+  const rawKnown = encodeFromRGBA(thumbnailRGBA(38, 54, [30, 90, 200]), known);
+  const unknown = new LogoSize(38, 54, 2);
+  const rawUnknown = Buffer.alloc(unknown.key, 0x5a);
+  const file = buildLogoBytes([zlib.deflateSync(rawKnown), zlib.deflateSync(rawUnknown)]);
+  const parsed = parseLogo(file, { db: new SizeDB([known]) });
+  assert.equal(parsed.blocks[0].kind, 'image');
+  assert.equal(parsed.blocks[1].kind, 'image');
+  assert.equal(parsed.blocks[1].size.toString(), '38x54x2');
+  assert.equal(parsed.blocks[1].autoSize, true);
+  assert.equal(parsed.blocks[1].pending, true);
+  assert.deepEqual(blockToRGBA(parsed.blocks[1]), decodeToRGBA(rawUnknown, unknown));
+  assert.deepEqual(serializeLogo(parsed), file);
+});
+
+test('identical unknown lengths reuse the first inferred layout', () => {
+  const raw = Buffer.alloc(100 * 100 * 4, 0x33);
+  const file = buildLogoBytes([zlib.deflateSync(raw), zlib.deflateSync(raw)]);
+  const parsed = parseLogo(file, { db: new SizeDB([]) });
+  assert.equal(parsed.blocks[0].kind, 'image');
+  assert.equal(parsed.blocks[1].kind, 'image');
+  assert.equal(parsed.blocks[0].autoSize, true);
+  assert.equal(parsed.blocks[1].autoSize, true);
+  assert.equal(parsed.blocks[0].size.toString(), parsed.blocks[1].size.toString());
+  assert.ok(parsed.blocks[0].size.width >= 8 && parsed.blocks[0].size.height >= 8);
 });
 
 test('240x320x4 vertical BGRA is preferred over 320x480x2 for 307200 bytes', () => {

@@ -1,17 +1,11 @@
-# 亿方联发科工具箱 · InspireMTKTools v1.0.0
+# 亿方联芯助手 v1.0.0
 
-> 跨平台 **联发科（MTK）Android 工具箱**，Electron 重写版：
-> **开机 Logo 编辑器** + **LK 引导程序修补器**（Orange/Red State 警告与等待、dm-verity 警告、OPPO/Realme Fastboot 解锁）。
+> 跨平台 **联发科（MTK）芯片镜像修改工具**：
+> **开机 Logo 编辑器** + **LK 引导程序修补器**（开机警告、dm-verity 警告、OPPO/Realme Fastboot 解锁）。
 
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
-[![Electron](https://img.shields.io/badge/Electron-45-47848F.svg)](https://www.electronjs.org/)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](#)
 
 - GitHub：<https://github.com/XiaoYangTech/InspireMTKTools>
 - CNB：<https://cnb.cool/InspireWorks/InspireMTKTools>
-
-> **v1.0.0 是完全重写。** 原有 Python/ttkbootstrap 代码已全部移除；本版使用 Electron + 原生 JavaScript + Material Design 2 风格界面。
-> 按要求移除了 **工程文件（`.project` / `header`）导入导出** 与 **卡刷包（`update.zip`）打包** 功能。
 
 ---
 
@@ -25,7 +19,7 @@
 |---|---|
 | ![boot_logo](docs/images/boot.png) | ![深色主题](docs/images/dark.png) |
 
-| 启动页 | 关于与许可 |
+| 启动页 | 关于 |
 |---|---|
 | ![启动页](docs/images/main.png) | ![关于](docs/images/about.png) |
 
@@ -67,8 +61,7 @@
 
 ### D. 界面
 
-- 仿 **Material Design 2**：顶部应用栏、永久导航抽屉、卡片、MD2 按钮、Snackbar、MD2 对话框与涟漪反馈。
-- **图标字体与 Roboto 字体完全本地化**（woff2 打包在 `src/assets/fonts`），CSP 禁止网络资源；运行时不访问 Google Fonts。
+- 顶部应用栏、导航抽屉、卡片、Snackbar、深浅色主题。
 - 深色/浅色主题切换，选择记忆在 `localStorage`。
 - 中文界面；文件对话框、拖放、`Ctrl+O` / `Ctrl+S` 快捷键。
 
@@ -116,8 +109,8 @@ npm install
 ```
 electron/            Electron 主进程与 preload（IPC、文件对话框、写盘）
 src/core/            纯 Node 核心：logo 容器、像素、尺寸、LK 解析/扫描/补丁
-src/renderer/        Material Design 2 界面（HTML/CSS/JS，无框架、无打包器）
-src/assets/          sizes.txt、本地化字体
+src/renderer/        界面（HTML/CSS/JS，无框架、无打包器）
+src/assets/          sizes.txt、字体
 test/                node:test 测试与合成样本生成器
 build/               应用图标与 electron-builder 资源
 docs/images/         README 截图
@@ -137,7 +130,7 @@ docs/images/         README 截图
 
 ## 许可
 
-Copyright (C) 2026 XiaoYangTech / InspireMTKTools contributors.
+Copyright (C) 2026 XiaoYangTech / 亿方联芯助手 contributors.
 
 This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
 

@@ -1,6 +1,6 @@
 # Third-party notices / 第三方组件与致谢
 
-InspireMTKTools v1.0.0 is licensed under **GPL-3.0-or-later**. The following
+亿方联芯助手 v1.0.0 is licensed under **GPL-3.0-or-later**. The following
 components, data, and prior work are acknowledged.
 
 ## Runtime / build

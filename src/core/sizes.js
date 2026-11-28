@@ -194,6 +194,53 @@ class SizeDB {
     return { size: exact[0], ambiguous: true, reason: 'exact-multiple' };
   }
 
+  /**
+   * Infer a layout for a block whose length is not in the size table.
+   * Reuses an identical length or a sibling's width/height first, then falls
+   * back to factor-pair candidates. `auto` marks the result as an unconfirmed
+   * guess that the UI lets the user adjust.
+   */
+  inferLayout(length, raw, { neighbors = [], known = [] } = {}) {
+    const exact = this.exact(length);
+    if (exact.length) {
+      const resolved = this.resolve(length, raw, neighbors);
+      return {
+        size: resolved.size,
+        auto: false,
+        ambiguous: resolved.ambiguous,
+        reason: resolved.reason,
+        candidates: this.candidates(length, { neighbors }),
+      };
+    }
+    for (const knownSize of known) {
+      if (knownSize instanceof LogoSize && knownSize.key === length) {
+        return { size: knownSize, auto: true, ambiguous: false, reason: 'same-length', candidates: [] };
+      }
+    }
+    for (const neighbor of neighbors) {
+      if (!(neighbor instanceof LogoSize)) continue;
+      for (const depth of [2, 4]) {
+        if (neighbor.width * neighbor.height * depth === length) {
+          return {
+            size: new LogoSize(neighbor.width, neighbor.height, depth),
+            auto: true,
+            ambiguous: false,
+            reason: 'neighbor',
+            candidates: [],
+          };
+        }
+      }
+    }
+    const aspects = neighbors.filter((item) => item instanceof LogoSize).map((item) => item.aspect).sort((a, b) => a - b);
+    const aspectHint = aspects.length ? aspects[Math.floor(aspects.length / 2)] : null;
+    const candidates = this.candidates(length, { aspectHint, neighbors });
+    const viable = candidates.filter((candidate) => candidate.size.width >= 8 && candidate.size.height >= 8 && candidate.score >= 0.62);
+    if (viable.length) {
+      return { size: viable[0].size, auto: true, ambiguous: true, reason: 'inferred', candidates };
+    }
+    return { size: null, auto: false, ambiguous: false, reason: 'no-candidate', candidates };
+  }
+
   /** Candidate layouts for a decompressed length (for pending blocks). */
   candidates(length, { aspectHint = null, neighbors = [] } = {}) {
     if (!Number.isInteger(length) || length <= 0) return [];

@@ -174,15 +174,19 @@ function parseLogo(data, options = {}) {
     }
   }
 
-  const blocks = [];
+  const blocks = new Array(count);
   const knownSizes = [];
+  const knownByLength = new Map();
+  const deferred = [];
+
+  // First pass: decompress everything and resolve the sizes that are known.
   for (let index = 0; index < count; index++) {
     const start = offsets[index];
     const end = index + 1 < count ? offsets[index + 1] : payloadEnd;
     const compressed = Buffer.from(data.subarray(HEADER_SIZE + start, HEADER_SIZE + end));
     const inflated = decompressBlock(compressed);
     if (!inflated.ok) {
-      blocks.push({
+      blocks[index] = {
         index,
         kind: 'binary',
         size: null,
@@ -191,18 +195,18 @@ function parseLogo(data, options = {}) {
         modified: false,
         decompressedOk: false,
         pending: false,
-      });
+      };
       if (compressed.length) warnings.push(`第 ${index} 块不是有效的 zlib 数据，已按二进制块原样保留`);
       continue;
     }
     const raw = inflated.data;
     if (!raw.length) {
-      blocks.push({ index, kind: 'binary', size: null, raw, compressed, modified: false, decompressedOk: true, pending: false });
+      blocks[index] = { index, kind: 'binary', size: null, raw, compressed, modified: false, decompressedOk: true, pending: false };
       continue;
     }
     const resolved = db.resolve(raw.length, raw, knownSizes);
     if (resolved.size) {
-      blocks.push({
+      blocks[index] = {
         index,
         kind: 'image',
         size: resolved.size,
@@ -213,11 +217,51 @@ function parseLogo(data, options = {}) {
         pending: false,
         sizeAmbiguous: resolved.ambiguous,
         sizeReason: resolved.reason,
-      });
+      };
       knownSizes.push(resolved.size);
+      knownByLength.set(raw.length, resolved.size);
     } else {
-      blocks.push({ index, kind: 'binary', size: null, raw, compressed, modified: false, decompressedOk: true, pending: true });
-      warnings.push(`第 ${index} 块解压后 ${raw.length} 字节未匹配尺寸表，可手动指定分辨率`);
+      deferred.push({ index, raw, compressed });
+    }
+  }
+
+  // Second pass: unknown lengths get the same size as an identical block or a
+  // sibling layout, otherwise the best factor-pair candidate for live preview.
+  for (const entry of deferred) {
+    const inferred = db.inferLayout(entry.raw.length, entry.raw, {
+      neighbors: knownSizes,
+      known: [...knownByLength.values()],
+    });
+    if (inferred.size) {
+      blocks[entry.index] = {
+        index: entry.index,
+        kind: 'image',
+        size: inferred.size,
+        raw: entry.raw,
+        compressed: entry.compressed,
+        modified: false,
+        decompressedOk: true,
+        pending: true,
+        autoSize: true,
+        sizeAmbiguous: inferred.ambiguous,
+        sizeReason: inferred.reason,
+      };
+      knownSizes.push(inferred.size);
+      knownByLength.set(entry.raw.length, inferred.size);
+      const source = inferred.reason === 'same-length' ? '按相同长度' : inferred.reason === 'neighbor' ? '按其它块宽高' : '自动';
+      warnings.push(`第 ${entry.index} 块尺寸未知，已${source}匹配为 ${inferred.size}，请在预览中确认`);
+    } else {
+      blocks[entry.index] = {
+        index: entry.index,
+        kind: 'binary',
+        size: null,
+        raw: entry.raw,
+        compressed: entry.compressed,
+        modified: false,
+        decompressedOk: true,
+        pending: true,
+      };
+      warnings.push(`第 ${entry.index} 块解压后 ${entry.raw.length} 字节无法自动匹配，请手动指定分辨率`);
     }
   }
 
@@ -295,6 +339,7 @@ function replaceBlock(container, index, rgba, size = null) {
   block.raw = encodeFromRGBA(rgba, target);
   block.modified = true;
   block.pending = false;
+  block.autoSize = false;
   block.decompressedOk = true;
   return block;
 }
@@ -309,6 +354,7 @@ function assignBlockSize(container, index, size) {
   block.kind = 'image';
   block.size = size;
   block.pending = false;
+  block.autoSize = false;
   block.modified = false;
   return block;
 }
@@ -333,6 +379,7 @@ function blockMeta(block) {
     rawLen: block.raw ? block.raw.length : null,
     modified: Boolean(block.modified),
     pending: Boolean(block.pending),
+    autoSize: Boolean(block.autoSize),
     decompressedOk: block.decompressedOk,
     rawContainer: Boolean(block.rawContainer),
     sizeAmbiguous: Boolean(block.sizeAmbiguous),
@@ -342,9 +389,11 @@ function blockMeta(block) {
 function summarize(container) {
   let modified = 0;
   let pending = 0;
+  let autoSized = 0;
   for (const block of container.blocks) {
     if (block.modified) modified++;
     if (block.pending) pending++;
+    if (block.autoSize) autoSized++;
   }
   return {
     path: container.sourcePath,
@@ -360,6 +409,7 @@ function summarize(container) {
     warnings: container.warnings,
     modifiedCount: modified,
     pendingCount: pending,
+    autoSizedCount: autoSized,
     blocks: container.blocks.map(blockMeta),
   };
 }

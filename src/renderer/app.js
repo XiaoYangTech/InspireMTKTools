@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Renderer UI for InspireMTKTools (Electron, Material Design 2 inspired).
+ * Renderer UI for 亿方联芯助手.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -423,7 +423,7 @@ function renderBlockList() {
     } else if (block.pending) {
       const badge = document.createElement('span');
       badge.className = 'block-badge mini-badge';
-      badge.textContent = '待设置';
+      badge.textContent = block.autoSize ? '自动匹配' : '待设置';
       title.appendChild(badge);
     }
     const sub = document.createElement('div');
@@ -454,7 +454,7 @@ async function selectBlock(index) {
   $('#previewTitle').textContent = `预览 · 第 ${index} 块`;
   $('#replaceBtn').disabled = result.meta.kind !== 'image';
   $('#exportPngBtn').disabled = result.meta.kind !== 'image';
-  $('#assignBtn').disabled = !(result.meta.kind !== 'image' && result.meta.pending);
+  $('#assignBtn').disabled = !(result.meta.pending || result.meta.kind !== 'image');
   $('#previewPlaceholder').classList.add('hidden');
   const canvas = $('#previewCanvas');
   if (result.meta.kind === 'image' && result.rgba) {
@@ -465,7 +465,7 @@ async function selectBlock(index) {
     const placeholder = $('#previewPlaceholder');
     placeholder.classList.remove('hidden');
     placeholder.innerHTML = `<span class="material-icons">${result.meta.pending ? 'aspect_ratio' : 'insert_drive_file'}</span><p>${
-      result.meta.pending ? '该块尺寸未知；可点击“设置尺寸”指定宽高/色深后编辑' : '二进制块，不可作为图像预览'
+      result.meta.pending ? '该块尺寸未知；请点击“设置尺寸”确认分辨率' : '二进制块，不可作为图像预览'
     }</p>`;
   }
   renderPreviewMeta(result.meta);
@@ -487,7 +487,8 @@ function renderPreviewMeta(meta) {
     if (meta.rawLen !== null) items.push(`<span class="meta-item">解压 ${fmtBytes(meta.rawLen)}</span>`);
   }
   if (meta.modified) items.push('<span class="chip warn">已修改，保存后生效</span>');
-  if (meta.sizeAmbiguous) items.push('<span class="chip" title="同长度存在多种布局">布局自动判别</span>');
+  if (meta.autoSize) items.push('<span class="chip warn">自动匹配，请确认尺寸</span>');
+  else if (meta.sizeAmbiguous) items.push('<span class="chip" title="同长度存在多种布局">布局自动判别</span>');
   box.innerHTML = items.join('');
 }
 
@@ -542,38 +543,53 @@ function replaceSelectedImage() {
 
 async function assignSelectedSize() {
   const meta = state.blockMeta;
-  if (!meta || meta.kind === 'image' && !meta.pending) {
+  if (!meta || (meta.kind === 'image' && !meta.pending)) {
     snackbar('请选择尺寸未知的块');
     return;
   }
   const result = unwrap(await withProgress(() => window.api.logo.candidates(meta.index)));
   const candidates = result.candidates || [];
+  const current = {
+    width: meta.width || (candidates[0] ? candidates[0].width : 0),
+    height: meta.height || (candidates[0] ? candidates[0].height : 0),
+    colorDepth: meta.colorDepth || (candidates[0] ? candidates[0].colorDepth : 2),
+  };
+  const defaultIndex = Math.max(
+    0,
+    candidates.findIndex((candidate) => candidate.width === current.width && candidate.height === current.height && candidate.colorDepth === current.colorDepth)
+  );
   const rows = candidates
     .slice(0, 10)
-    .map(
-      (candidate, index) => `
-      <label class="option-row ${index === 0 ? 'selected' : ''}">
-        <input type="radio" name="size-choice" value="${candidate.width}x${candidate.height}x${candidate.colorDepth}" ${index === 0 ? 'checked' : ''}>
+    .map((candidate, index) => {
+      const checked = index === defaultIndex;
+      return `
+      <label class="option-row ${checked ? 'selected' : ''}">
+        <input type="radio" name="size-choice" value="${candidate.width}x${candidate.height}x${candidate.colorDepth}" ${checked ? 'checked' : ''}>
         <span>${candidate.width} × ${candidate.height} × ${candidate.colorDepth}${candidate.colorDepth === 4 ? '（BGRA）' : '（RGB565）'}</span>
         <span class="option-sub">${Math.round(candidate.score * 100)}%</span>
-      </label>`
-    )
+      </label>`;
+    })
+    .join('');
+
+  const depthOptions = [2, 4]
+    .map((depth) => `<option value="${depth}" ${depth === current.colorDepth ? 'selected' : ''}>${depth === 2 ? '2 · RGB565' : '4 · BGRA8888'}</option>`)
     .join('');
 
   const body = `
-    <p>第 ${meta.index} 块解压后 <code>${fmtBytes(result.length)}</code>（${result.length} 字节）未在尺寸表中命中。请选择内置候选，或手动输入与长度完全匹配的尺寸。</p>
+    <p>第 ${meta.index} 块尺寸未知。选择候选或手动输入宽高、色深，下方会实时预览。</p>
+    <div class="size-preview">
+      <canvas id="sizePreview" class="hidden"></canvas>
+      <div class="size-preview-empty" id="sizePreviewEmpty">选择有效尺寸后显示预览</div>
+    </div>
     <div class="dialog-list" id="sizeCandidates">${rows || '<p class="muted">没有可用的自动候选。</p>'}</div>
     <div class="field-row">
-      <div class="field"><label>宽</label><input class="text-input" id="sizeWidth" type="number" min="1" value="${candidates[0] ? candidates[0].width : ''}"></div>
-      <div class="field"><label>高</label><input class="text-input" id="sizeHeight" type="number" min="1" value="${candidates[0] ? candidates[0].height : ''}"></div>
+      <div class="field"><label>宽</label><input class="text-input" id="sizeWidth" type="number" min="1" value="${current.width || ''}"></div>
+      <div class="field"><label>高</label><input class="text-input" id="sizeHeight" type="number" min="1" value="${current.height || ''}"></div>
       <div class="field"><label>色深</label>
-        <select class="md-select" id="sizeDepth" style="width:100%;height:38px;">
-          <option value="2">2 · RGB565</option>
-          <option value="4">4 · BGRA8888</option>
-        </select>
+        <select class="md-select" id="sizeDepth" style="width:100%;height:38px;">${depthOptions}</select>
       </div>
     </div>
-    <p class="muted" id="sizeHint" style="font-size:11.5px;margin-top:8px;">手动输入时需满足 宽 × 高 × 色深 = ${result.length} 字节。</p>`;
+    <p class="muted" id="sizeHint" style="font-size:11.5px;margin-top:8px;">宽 × 高 × 色深必须等于 ${result.length} 字节。</p>`;
 
   await showDialog({
     title: `设置第 ${meta.index} 块尺寸`,
@@ -582,20 +598,12 @@ async function assignSelectedSize() {
     actions: [
       { label: '取消', kind: 'text', value: false },
       {
-        label: '设为图像块',
+        label: '使用此尺寸',
         kind: 'raised',
-        onClick: ({ close }) => {
-          const selected = $('input[name="size-choice"]:checked');
-          let width;
-          let height;
-          let depth;
-          if (selected && !$('#sizeWidth').dataset.dirty) {
-            [width, height, depth] = selected.value.split('x').map(Number);
-          } else {
-            width = Number($('#sizeWidth').value);
-            height = Number($('#sizeHeight').value);
-            depth = Number($('#sizeDepth').value);
-          }
+        onClick: async () => {
+          const width = Number($('#sizeWidth').value);
+          const height = Number($('#sizeHeight').value);
+          const depth = Number($('#sizeDepth').value);
           if (!Number.isInteger(width) || !Number.isInteger(height) || ![2, 4].includes(depth) || width <= 0 || height <= 0) {
             snackbar('请输入有效的正整数宽高与色深');
             return false;
@@ -604,36 +612,72 @@ async function assignSelectedSize() {
             snackbar(`尺寸不匹配：${width}×${height}×${depth} = ${width * height * depth} 字节，块长度为 ${result.length}`);
             return false;
           }
-          void guard(async () => {
-            const assigned = unwrap(await withProgress(() => window.api.logo.assignSize(meta.index, width, height, depth)));
-            state.logo.blocks[meta.index] = assigned.meta;
-            renderBlockList();
-            await selectBlock(meta.index);
-            snackbar(`第 ${meta.index} 块已设为 ${width}×${height}×${depth}`);
-            close(null);
-          });
-          return undefined;
+          const assigned = unwrap(await withProgress(() => window.api.logo.assignSize(meta.index, width, height, depth)));
+          state.logo.blocks[meta.index] = assigned.meta;
+          renderBlockList();
+          await selectBlock(meta.index);
+          snackbar(`第 ${meta.index} 块已设为 ${width}×${height}×${depth}`);
+          return null;
         },
       },
     ],
     onMount: (scrim) => {
+      const local = (selector) => $(selector, scrim);
+      let previewToken = 0;
+      let timer = null;
+
+      const updatePreview = async () => {
+        const width = Number(local('#sizeWidth').value);
+        const height = Number(local('#sizeHeight').value);
+        const depth = Number(local('#sizeDepth').value);
+        const canvas = local('#sizePreview');
+        const empty = local('#sizePreviewEmpty');
+        const valid = Number.isInteger(width) && Number.isInteger(height) && [2, 4].includes(depth) && width > 0 && height > 0 && width * height * depth === result.length;
+        if (!valid) {
+          canvas.classList.add('hidden');
+          empty.classList.remove('hidden');
+          empty.textContent = `尺寸不匹配：需要 宽 × 高 × 色深 = ${result.length} 字节`;
+          return;
+        }
+        const token = ++previewToken;
+        try {
+          const preview = unwrap(await window.api.logo.previewSize(meta.index, width, height, depth));
+          if (token !== previewToken) return;
+          canvas.classList.remove('hidden');
+          empty.classList.add('hidden');
+          drawRGBA(canvas, preview.rgba, preview.width, preview.height);
+        } catch (error) {
+          if (token !== previewToken) return;
+          canvas.classList.add('hidden');
+          empty.classList.remove('hidden');
+          empty.textContent = error.message;
+        }
+      };
+
+      const schedulePreview = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => void updatePreview(), 120);
+      };
+
       $$('input[name="size-choice"]', scrim).forEach((radio) => {
         radio.addEventListener('change', () => {
           $$('.option-row', scrim).forEach((row) => row.classList.remove('selected'));
           radio.closest('.option-row').classList.add('selected');
-          const [w, h, d] = radio.value.split('x');
-          $('#sizeWidth').value = w;
-          $('#sizeHeight').value = h;
-          $('#sizeDepth').value = d;
-          delete $('#sizeWidth').dataset.dirty;
+          const [width, height, depth] = radio.value.split('x');
+          local('#sizeWidth').value = width;
+          local('#sizeHeight').value = height;
+          local('#sizeDepth').value = depth;
+          void updatePreview();
         });
       });
-      ['#sizeWidth', '#sizeHeight'].forEach((selector) => {
-        $(selector, scrim).addEventListener('input', () => {
-          $('#sizeWidth').dataset.dirty = '1';
+      ['#sizeWidth', '#sizeHeight', '#sizeDepth'].forEach((selector) => {
+        local(selector).addEventListener('input', () => {
           $$('.option-row', scrim).forEach((row) => row.classList.remove('selected'));
+          schedulePreview();
         });
+        local(selector).addEventListener('change', schedulePreview);
       });
+      void updatePreview();
     },
   });
 }
@@ -644,11 +688,10 @@ async function saveLogoDialog() {
   const original = state.logo.fileSize;
   const canPad = current.size <= original;
   const body = `
-    <p>将把当前块列表重新打包为完整 MTK 分区镜像。未修改块复用原始 zlib 压缩流，修改过的块重新压缩。</p>
+    <p>将当前修改保存为完整镜像。</p>
     <table class="kv-table">
       <tr><td>当前镜像大小</td><td>${fmtBytes(current.size)}（${current.size} 字节）</td></tr>
       <tr><td>原始文件大小</td><td>${fmtBytes(original)}（${original} 字节）</td></tr>
-      <tr><td>当前 SHA-256</td><td class="mono">${esc(current.sha256)}</td></tr>
     </table>
     <label class="md-checkbox" style="margin-top:16px;">
       <input type="checkbox" id="padToOriginal" ${canPad ? 'checked' : 'disabled'}>
@@ -1148,30 +1191,6 @@ function setupKeyboard() {
 // About
 // ---------------------------------------------------------------------------
 
-function setupAbout() {
-  const open = (url) => window.api.openExternal(url);
-  $('#githubBtn').addEventListener('click', () => open('https://github.com/XiaoYangTech/InspireMTKTools'));
-  $('#cnbBtn').addEventListener('click', () => open('https://cnb.cool/InspireWorks/InspireMTKTools'));
-  $('#lkpatcherLink').addEventListener('click', (event) => {
-    event.preventDefault();
-    open('https://github.com/R0rt1z2/lkpatcher');
-  });
-  $('#licenseBtn').addEventListener('click', () =>
-    showResult(
-      'GNU General Public License v3.0',
-      `<p>本项目以 <strong>GPL-3.0-or-later</strong> 发布。你可以自由使用、修改与分发，但衍生作品必须以相同许可证开源，并提供完整对应源码。</p>
-       <p>完整许可证文本见仓库根目录 <code>LICENSE</code>，或访问 GNU 官网。</p>
-       <p class="muted" style="font-size:11.5px;">LK 补丁类别与 OPPO Fastboot 特征码参考 R0rt1z2/lkpatcher（GPL-3.0-or-later）。</p>`,
-      {
-        actions: [
-          { label: '查看 GPL-3.0', kind: 'text', icon: 'open_in_new', onClick: () => open('https://www.gnu.org/licenses/gpl-3.0.txt') },
-          { label: '关闭', kind: 'raised', value: null },
-        ],
-      }
-    )
-  );
-}
-
 // ---------------------------------------------------------------------------
 // Initialisation
 // ---------------------------------------------------------------------------
@@ -1216,7 +1235,6 @@ async function init() {
 
   setupDragDrop();
   setupKeyboard();
-  setupAbout();
   window.addEventListener('resize', () => {
     fitCanvas($('#previewCanvas'));
     fitCanvas($('#bootCanvas'));
@@ -1225,7 +1243,9 @@ async function init() {
   try {
     state.info = unwrap(await window.api.info());
     $('#appVersion').textContent = `v${state.info.version}`;
-    document.title = `${state.info.title} · ${state.info.name} v${state.info.version}`;
+    const aboutLine = $('#aboutLine');
+    if (aboutLine) aboutLine.textContent = `${state.info.name} · v${state.info.version}`;
+    document.title = `${state.info.name} v${state.info.version} ${state.info.systemVersion}`;
   } catch (error) {
     console.error(error);
   }
@@ -1241,4 +1261,5 @@ window.__inspireTest = {
   openBootPath,
   state,
   selectBlock,
+  assignSelectedSize,
 };

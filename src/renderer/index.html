@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>亿方联发科工具箱 · InspireMTKTools</title>
+  <title>亿方联芯助手 · 联发科芯片镜像修改专家</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -15,8 +15,8 @@
       <div class="app-bar-title">
         <span class="material-icons app-bar-logo">memory</span>
         <div class="app-bar-text">
-          <h1>亿方联发科工具箱</h1>
-          <span>InspireMTKTools · MTK Logo &amp; LK</span>
+          <h1>亿方联芯助手</h1>
+          <span>联发科芯片镜像修改专家</span>
         </div>
       </div>
       <div class="app-bar-actions">
@@ -32,10 +32,10 @@
     <div class="app-body">
       <nav class="drawer" aria-label="主导航">
         <div class="drawer-brand">
-          <div class="brand-mark"><img src="../assets/icon.png" alt="InspireMTKTools"></div>
+          <div class="brand-mark"><img src="../assets/icon.png" alt="亿方联芯助手"></div>
           <div class="brand-text">
-            <strong>InspireMTKTools</strong>
-            <span>联发科工具箱</span>
+            <strong>亿方联芯助手</strong>
+            <span>联发科芯片镜像修改专家</span>
           </div>
         </div>
         <div class="drawer-section-label">工具</div>
@@ -52,18 +52,15 @@
         <button class="nav-item" data-page="boot">
           <span class="material-icons">photo_size_select_large</span>
           <span class="nav-label">第二屏 boot_logo</span>
-          <span class="nav-hint">raw</span>
         </button>
         <div class="drawer-spacer"></div>
         <div class="drawer-section-label">信息</div>
         <button class="nav-item" data-page="about">
           <span class="material-icons">info</span>
-          <span class="nav-label">关于与许可</span>
-          <span class="nav-hint">GPL-3.0</span>
+          <span class="nav-label">关于</span>
         </button>
         <div class="drawer-footer">
-          <div class="drawer-footer-row"><span id="appVersion">v1.0.0</span><span class="license-badge">GPL-3.0</span></div>
-          <div class="drawer-footer-sub">Electron · Material Design 2</div>
+          <div class="drawer-footer-row"><span id="appVersion">v1.0.0</span></div>
         </div>
       </nav>
 
@@ -88,7 +85,7 @@
           <div id="logoEmpty" class="empty-state card">
             <div class="empty-icon"><span class="material-icons">wallpaper</span></div>
             <h3>打开 MTK Logo 镜像</h3>
-            <p>支持 512 字节 MTK 头 + zlib 块容器；未修改的块会逐字节保留。工程文件与卡刷包打包功能已移除。</p>
+            <p>打开 MTK Logo 镜像，预览、替换开机图片，并保存为可刷写的分区镜像。</p>
             <div class="empty-actions">
               <button class="md-button raised" id="logoEmptyOpen">
                 <span class="material-icons">folder_open</span>选择 logo.bin / logo.img
@@ -155,7 +152,7 @@
           <div class="page-header">
             <div class="page-heading">
               <h2>LK 引导修补</h2>
-              <p>去除开机 Orange/Red State 警告与等待、dm-verity 警告，并集成 lkpatcher 的 OPPO Fastboot 解锁补丁。</p>
+              <p>去除开机警告与等待，并支持 OPPO / Realme Fastboot 解锁。</p>
             </div>
             <div class="page-actions">
               <button class="md-button outlined" id="lkOpenBtn"><span class="material-icons">folder_open</span>打开 LK</button>
@@ -167,7 +164,7 @@
           <div id="lkEmpty" class="empty-state card">
             <div class="empty-icon"><span class="material-icons">developer_mode</span></div>
             <h3>打开 MTK LK 引导镜像</h3>
-            <p>支持 <code>lk.img</code> / <code>lk.bin</code> 分区镜像或无头裸 LK payload。工具只改补丁点，保持 512 字节头与内核启动参数不变。</p>
+            <p>打开 lk.img / lk.bin，扫描并修补开机警告，或解锁 OPPO / Realme Fastboot。</p>
             <div class="empty-actions">
               <button class="md-button raised" id="lkEmptyOpen"><span class="material-icons">folder_open</span>选择 lk.img / lk.bin</button>
             </div>
@@ -244,7 +241,7 @@
           <div id="bootEmpty" class="empty-state card">
             <div class="empty-icon"><span class="material-icons">photo_size_select_large</span></div>
             <h3>打开或创建 boot_logo</h3>
-            <p>裸 RGB565 像素数组，没有容器头；分辨率由长度或手动指定的宽高确定。</p>
+            <p>读取、导出或创建老 MTK 机型的第二屏图片。</p>
             <div class="empty-actions">
               <button class="md-button raised" id="bootEmptyOpen"><span class="material-icons">folder_open</span>选择 boot_logo</button>
               <button class="md-button outlined" id="bootCreateEmpty"><span class="material-icons">add_photo_alternate</span>从图片创建</button>
@@ -273,43 +270,32 @@
         <section id="page-about" class="page">
           <div class="page-header">
             <div class="page-heading">
-              <h2>关于与许可</h2>
-              <p>亿方联发科工具箱 · InspireMTKTools v1.0.0</p>
+              <h2>关于</h2>
+              <p id="aboutLine">亿方联芯助手 · v1.0.0</p>
             </div>
           </div>
           <div class="about-grid">
             <div class="card about-card">
               <div class="about-hero">
-                <div class="about-mark"><img src="../assets/icon.png" alt="InspireMTKTools"></div>
+                <div class="about-mark"><img src="../assets/icon.png" alt="亿方联芯助手"></div>
                 <div>
-                  <h3>InspireMTKTools</h3>
-                  <p>跨平台 MTK 工具箱，Electron 重写版。</p>
+                  <h3>亿方联芯助手</h3>
+                  <p>联发科芯片镜像修改专家</p>
                 </div>
               </div>
-              <p>本版本以 Electron + Material Design 2 重写：保留开机 Logo 编辑与 LK 引导修补，移除原工程文件导入/导出与卡刷包（update.zip）打包功能。</p>
-              <div class="about-actions">
-                <button class="md-button outlined" id="githubBtn"><span class="material-icons">code</span>GitHub</button>
-                <button class="md-button outlined" id="cnbBtn"><span class="material-icons">cloud</span>CNB</button>
-                <button class="md-button text" id="licenseBtn"><span class="material-icons">description</span>GPL-3.0 许可证</button>
-              </div>
+              <p>用于查看和修改 MTK 开机 Logo、第二屏图片与 LK 引导镜像。</p>
+              <p class="muted">修改 bootloader 有风险。请先备份，并仅用于你拥有或已获授权的设备。</p>
             </div>
 
             <div class="card about-card">
               <h4>功能</h4>
               <ul class="feature-list">
-                <li><span class="material-icons">check_circle</span>Logo 容器解析、块预览、替换、按尺寸重打包、0x00/0xFF 填充</li>
-                <li><span class="material-icons">check_circle</span>RGB565 / BGRA8888 像素格式与 240×320×4 等竖屏布局识别</li>
-                <li><span class="material-icons">check_circle</span>LK ARM32 特征码与 AArch64 ADRP+ADD 启发式修补</li>
-                <li><span class="material-icons">check_circle</span>OPPO/Realme Fastboot 解锁补丁（lkpatcher 集成）</li>
-                <li><span class="material-icons">check_circle</span>自动备份、补丁前后校验、内核参数保护、fail-safe</li>
+                <li><span class="material-icons">check_circle</span>开机 Logo 预览、替换与重新打包</li>
+                <li><span class="material-icons">check_circle</span>第二屏 boot_logo 读取、导出与创建</li>
+                <li><span class="material-icons">check_circle</span>LK 引导镜像扫描与安全修补</li>
+                <li><span class="material-icons">check_circle</span>OPPO / Realme Fastboot 解锁</li>
+                <li><span class="material-icons">check_circle</span>自动备份、补丁校验与失败保护</li>
               </ul>
-            </div>
-
-            <div class="card about-card">
-              <h4>开源与致谢</h4>
-              <p>本项目以 <strong>GNU GPL v3</strong> 发布。LK 补丁类别与 OPPO Fastboot 特征码参考 <a href="#" id="lkpatcherLink">R0rt1z2/lkpatcher</a>（GPL-3.0-or-later）。</p>
-              <p>Material Icons 与 Roboto 字体已本地化打包，运行时不访问 Google Fonts 或任何网络资源。</p>
-              <p class="muted">修改 bootloader 存在变砖风险；仅用于你拥有或已获授权的设备。</p>
             </div>
           </div>
         </section>

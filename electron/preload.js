@@ -31,6 +31,7 @@ contextBridge.exposeInMainWorld('api', {
     replace: (index, rgba, options) => invoke('logo:replace', index, rgba, options),
     assignSize: (index, width, height, colorDepth) => invoke('logo:assign-size', index, width, height, colorDepth),
     candidates: (index) => invoke('logo:candidates', index),
+    previewSize: (index, width, height, colorDepth) => invoke('logo:preview-size', index, width, height, colorDepth),
     save: (options) => invoke('logo:save', options),
     savePng: (bytes, suggestedName) => invoke('logo:save-png', bytes, suggestedName),
     sha: () => invoke('logo:sha'),

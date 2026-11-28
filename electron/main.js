@@ -10,14 +10,16 @@ const { app, BrowserWindow, dialog, ipcMain, Menu, shell, nativeTheme } = requir
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const os = require('node:os');
 
 const logoCore = require('../src/core/logo');
 const bootCore = require('../src/core/bootlogo');
 const lkCore = require('../src/core/lk');
 const { defaultSizeDB, LogoSize } = require('../src/core/sizes');
+const { decodeToRGBA } = require('../src/core/pixel');
 
-const APP_NAME = 'InspireMTKTools';
-const APP_TITLE = '亿方联发科工具箱';
+const APP_NAME = '亿方联芯助手';
+const APP_SUBTITLE = '联发科芯片镜像修改专家';
 const ROOT = path.join(__dirname, '..');
 const ICON = path.join(ROOT, 'build', 'icon.png');
 
@@ -25,6 +27,20 @@ let win = null;
 let logoState = null;
 let bootState = null;
 let lkState = null;
+
+function systemLabel() {
+  if (process.platform === 'win32') {
+    const match = /Windows\s+(\d+)/i.exec(os.version() || '');
+    if (match) return `Windows ${match[1]}`;
+    return `Windows ${os.release()}`;
+  }
+  if (process.platform === 'darwin') return `macOS ${os.release()}`;
+  return `${os.type()} ${os.release()}`;
+}
+
+function windowTitle() {
+  return `${APP_NAME} v${app.getVersion()} ${systemLabel()}`;
+}
 
 app.setName(APP_NAME);
 
@@ -171,7 +187,7 @@ function createWindow() {
     minHeight: 720,
     show: false,
     backgroundColor: '#f5f5f5',
-    title: `${APP_TITLE} · ${APP_NAME}`,
+    title: windowTitle(),
     icon: ICON,
     autoHideMenuBar: true,
     webPreferences: {
@@ -231,6 +247,9 @@ function createWindow() {
           if (logoPath) await win.webContents.executeJavaScript(`window.__inspireTest && window.__inspireTest.openLogoPath(${JSON.stringify(logoPath)})`);
           if (lkPath) await win.webContents.executeJavaScript(`window.__inspireTest && window.__inspireTest.openLkPath(${JSON.stringify(lkPath)})`);
           if (bootPath) await win.webContents.executeJavaScript(`window.__inspireTest && window.__inspireTest.openBootPath(${JSON.stringify(bootPath)})`);
+          const selectBlock = argValue('select-block');
+          if (selectBlock) await win.webContents.executeJavaScript(`window.__inspireTest && window.__inspireTest.selectBlock(${Number(selectBlock)})`);
+          if (argValue('assign-size')) await win.webContents.executeJavaScript('void window.__inspireTest.assignSelectedSize()');
           if (argValue('apply-lk')) {
             const offsets = await win.webContents.executeJavaScript(`window.__inspireTest.state.lk ? window.__inspireTest.state.lk.findings.filter((f) => !f.alreadyPatched).map((f) => f.offset) : []`);
             const result = await win.webContents.executeJavaScript(`window.api.lk.apply(${JSON.stringify(offsets)}, { clearWarningText: ${argValue('clear-text') === '1' ? 'true' : 'false'} })`);
@@ -276,7 +295,9 @@ app.on('window-all-closed', () => {
 handle('app:info', () => ok({
   version: app.getVersion(),
   name: APP_NAME,
-  title: APP_TITLE,
+  subtitle: APP_SUBTITLE,
+  systemVersion: systemLabel(),
+  title: APP_NAME,
   electron: process.versions.electron,
   chrome: process.versions.chrome,
   node: process.versions.node,
@@ -358,7 +379,8 @@ handle('logo:candidates', (index) => {
   if (!block || !block.raw) return ok({ candidates: [] });
   const neighbors = logoState.blocks.filter((item) => item.kind === 'image' && item.size).map((item) => item.size);
   const db = defaultSizeDB();
-  const aspectHint = neighbors.length ? neighbors[0].aspect : null;
+  const aspects = neighbors.map((item) => item.aspect).sort((a, b) => a - b);
+  const aspectHint = aspects.length ? aspects[Math.floor(aspects.length / 2)] : null;
   const candidates = db.candidates(block.raw.length, { aspectHint, neighbors }).map((candidate) => ({
     width: candidate.size.width,
     height: candidate.size.height,
@@ -368,6 +390,15 @@ handle('logo:candidates', (index) => {
     reason: candidate.reason,
   }));
   return ok({ length: block.raw.length, candidates });
+});
+
+handle('logo:preview-size', (index, width, height, colorDepth) => {
+  if (!logoState) throw new Error('尚未打开 Logo 镜像');
+  const block = logoState.blocks[index];
+  if (!block || !block.raw) throw new Error('该块没有可预览的数据');
+  const size = new LogoSize(Number(width), Number(height), Number(colorDepth));
+  if (block.raw.length !== size.key) throw new Error(`尺寸 ${size} 需要 ${size.key} 字节，但该块为 ${block.raw.length} 字节`);
+  return ok({ rgba: decodeToRGBA(block.raw, size), width: size.width, height: size.height });
 });
 
 handle('logo:save', async (options = {}) => {
