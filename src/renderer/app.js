@@ -349,20 +349,12 @@ function toggleTheme(event) {
   const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
   document.documentElement.style.setProperty('--vt-x', `${x}px`);
   document.documentElement.style.setProperty('--vt-y', `${y}px`);
-  const transition = document.startViewTransition(() => applyTheme(next));
-  transition.ready
-    .then(() => {
-      document.documentElement.animate(
-        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-        {
-          duration: 500,
-          easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
-          pseudoElement: '::view-transition-new(root)',
-          fill: 'both',
-        }
-      );
-    })
-    .catch(() => {});
+  document.documentElement.style.setProperty('--vt-r', `${radius}px`);
+  try {
+    document.startViewTransition(() => applyTheme(next));
+  } catch {
+    applyTheme(next);
+  }
 }
 
 // ---------------------------------------------------------------------------
