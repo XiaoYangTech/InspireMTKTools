@@ -70,7 +70,12 @@ jobs:
           if (-not (Test-Path 'dist\win-unpacked\resources\app.asar')) {
             throw "未找到 dist\win-unpacked\resources\app.asar"
           }
-          Write-Host "OK: $($exe.Name) 已声明 requireAdministrator，app.asar 存在"
+
+          $appExe = Get-ChildItem 'dist\win-unpacked' -Filter '*.exe' -File | Select-Object -First 1
+          if (-not $appExe) { throw "未找到主程序 exe" }
+          $appManifest = & findstr /m /c:"requireAdministrator" $appExe.FullName
+          if (-not $appManifest) { throw "主程序未声明 requireAdministrator：$($appExe.Name)" }
+          Write-Host "OK: $($exe.Name) 与 $($appExe.Name) 均声明 requireAdministrator，app.asar 存在"
       - name: Upload to GitHub Release
         shell: pwsh
         env:
