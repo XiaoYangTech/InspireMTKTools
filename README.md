@@ -28,9 +28,9 @@
 
 | 平台 | 安装包 |
 |---|---|
-| Windows x64 | `InspireMTKTools-1.0.0-Setup.exe`（NSIS，需管理员权限） |
-| Linux x64 / arm64 | `InspireMTKTools-1.0.0-x86_64.AppImage` / `InspireMTKTools-1.0.0-amd64.deb`、`InspireMTKTools-1.0.0-arm64.AppImage` / `InspireMTKTools-1.0.0-arm64.deb` |
-| macOS arm64 | `InspireMTKTools-1.0.0-arm64.dmg` |
+| Windows x64 | `InspireMTKTools-1.1.0-Setup.exe`（NSIS，需管理员权限） |
+| Linux x64 / arm64 | `InspireMTKTools-1.1.0-x86_64.AppImage` / `InspireMTKTools-1.1.0-amd64.deb`、`InspireMTKTools-1.1.0-arm64.AppImage` / `InspireMTKTools-1.1.0-arm64.deb` |
+| macOS arm64 | `InspireMTKTools-1.1.0-arm64.dmg` |
 
 ## 界面截图
 
@@ -60,6 +60,7 @@
 - **OPPO / 真我 Fastboot 解锁**：集成 LKPatcher 的 Fastboot 补丁，解除 OPPO、Realme 等机型无法使用 Fastboot 的限制。
 - **安全机制**：写入前自动备份，补丁前后校验文件大小、MTK 头、内核启动参数和差异区间；识别不到补丁点时不会写文件。
 - **桌面体验**：支持拖放打开、`Ctrl+O` / `Ctrl+S` 快捷键和深/浅色主题切换。
+- **云端公告与更新检查**：仅在云端有有效公告时弹窗；检查新版本并打开更新页手动下载；匿名统计可关闭。
 
 ## 快速开始
 
@@ -93,11 +94,13 @@ npm run build:mac:arm64    # macOS arm64 dmg
 4. 通过 gsync 和 CNB API 同步 Release、附件、标题正文与最新版本标记到 CNB。
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.1.0
+git push origin v1.1.0
 ```
 
 > CNB 同步需要在该 GitHub 仓库的 Actions Secrets 中配置 `CNB_TOKEN`（CNB access token，需要 `repo-release:rw` 权限）。未配置时 GitHub Release 仍会正常创建和上传，只有 `sync-cnb` 任务会失败。
+>
+> 若还配置了 `YF_RELEASE_TOKEN`（亿方智云 CI/CD 发布令牌），工作流会把版本号和更新说明发布到亿方智云；未配置时客户端会使用 GitHub Releases 兜底检查更新，不影响手动更新提示。
 
 如只需运行，直接执行 `npm start` 即可；源码中的核心模块位于 `src/core`，可以单独用 Node.js 调用。
 
@@ -153,7 +156,7 @@ docs/images/          README 截图
 
 ## 版本代号
 
-v1.0.0 的代号为「东方红」，取自 1970 年东方红一号卫星发射成功这一真实事件。后续版本将优先使用中国科技、计算机芯片和系统崛起之路上的真实事件、工程与型号作为代号，详见 [docs/CODENAMES.md](docs/CODENAMES.md)。
+v1.0.0 的代号为「东方红」，v1.1.0 的代号为「银河」。后续版本将优先使用中国科技、计算机芯片和系统崛起之路上的真实事件、工程与型号作为代号，详见 [docs/CODENAMES.md](docs/CODENAMES.md)。
 
 ## 许可证
 

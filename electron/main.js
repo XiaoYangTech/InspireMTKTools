@@ -17,6 +17,7 @@ const bootCore = require('../src/core/bootlogo');
 const lkCore = require('../src/core/lk');
 const { defaultSizeDB, LogoSize } = require('../src/core/sizes');
 const { decodeToRGBA } = require('../src/core/pixel');
+const { CloudService } = require('./cloud');
 
 const APP_NAME = '亿方联芯助手';
 const APP_SUBTITLE = '联发科芯片镜像修改专家';
@@ -27,6 +28,7 @@ let win = null;
 let logoState = null;
 let bootState = null;
 let lkState = null;
+let cloudService = null;
 
 function systemLabel() {
   if (process.platform === 'win32') {
@@ -278,7 +280,13 @@ function createWindow() {
 
 app.whenReady().then(() => {
   nativeTheme.themeSource = 'light';
+  cloudService = new CloudService({
+    app,
+    systemLabel,
+    screenshotMode: process.argv.some((arg) => arg.startsWith('--screenshot=')),
+  });
   createWindow();
+  cloudService.start();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
@@ -286,6 +294,10 @@ app.whenReady().then(() => {
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
+});
+
+app.on('before-quit', () => {
+  if (cloudService) cloudService.stop();
 });
 
 // ---------------------------------------------------------------------------
@@ -309,6 +321,26 @@ handle('app:info', () => ok({
 handle('app:open-external', (url) => {
   if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) throw new Error('只允许打开 http/https 链接');
   return shell.openExternal(url);
+});
+
+// ---------------------------------------------------------------------------
+// 亿方智云：匿名统计 / 公告 / 更新检查
+// ---------------------------------------------------------------------------
+
+function requireCloud() {
+  if (!cloudService) throw new Error('云端服务尚未就绪');
+  return cloudService;
+}
+
+handle('cloud:state', () => ok({telemetry: requireCloud().getTelemetry()}));
+
+handle('cloud:popup', async () => ok({popup: await requireCloud().getPopup()}));
+
+handle('cloud:check-update', async () => ok(await requireCloud().checkUpdate()));
+
+handle('cloud:telemetry', (enabled) => {
+  if (typeof enabled !== 'boolean') throw new Error('统计开关参数无效');
+  return ok({telemetry: requireCloud().setTelemetry(enabled)});
 });
 
 handle('app:show-item', (target) => {

@@ -13,6 +13,12 @@ const invoke = (channel, ...args) => ipcRenderer.invoke(channel, ...args);
 contextBridge.exposeInMainWorld('api', {
   info: () => invoke('app:info'),
   openExternal: (url) => invoke('app:open-external', url),
+  cloud: {
+    state: () => invoke('cloud:state'),
+    popup: () => invoke('cloud:popup'),
+    checkUpdate: () => invoke('cloud:check-update'),
+    setTelemetry: (enabled) => invoke('cloud:telemetry', enabled),
+  },
   showItem: (target) => invoke('app:show-item', target),
   savePng: (bytes, suggestedPath, title) => invoke('app:save-png', bytes, suggestedPath, title),
   pathForFile: (file) => {

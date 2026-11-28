@@ -1,7 +1,7 @@
 {
   "name": "top.yfyw.inspiremtktools",
   "productName": "亿方联芯助手",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "亿方联芯助手 · 联发科芯片镜像修改专家",
   "main": "electron/main.js",
   "author": {
@@ -17,7 +17,7 @@
   "scripts": {
     "start": "electron .",
     "dev": "electron . --dev",
-    "test": "node --test test/logo.test.js test/sizes.test.js test/lk.test.js test/bootlogo.test.js",
+    "test": "node --test test/logo.test.js test/sizes.test.js test/lk.test.js test/bootlogo.test.js test/cloud.test.js",
     "build": "electron-builder --publish never",
     "prebuild:win:x64": "node node_modules/electron/install.js",
     "build:win:x64": "electron-builder --win nsis --x64 --publish never -c.electronDist=node_modules/electron/dist",
@@ -114,5 +114,5 @@
   "engines": {
     "node": ">=20"
   },
-  "codename": "东方红"
+  "codename": "银河"
 }

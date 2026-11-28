@@ -264,7 +264,7 @@
           <div class="page-header">
             <div class="page-heading">
               <h2>关于</h2>
-              <p id="aboutLine">亿方联芯助手 · v1.0.0</p>
+              <p id="aboutLine">亿方联芯助手 · v1.1.0</p>
             </div>
           </div>
           <div class="about-grid">
@@ -278,6 +278,16 @@
               </div>
               <p>亿方联芯助手是亿方运维开发组基于 LogoBuilder 等闭源旧工具和 LKPatcher 等开源项目博采众长开发的联发科处理器 LOGO 和 LK 修补工具，可以实现修改联发科处理器设备第一屏 LOGO、去除解除 BL 后的警告和等待时长、解除 OPPO/真我机型无法使用 FASTBOOT 限制等功能，相较于同类工具更现代化、可视化、自主可控、支持国产信创系统。</p>
               <p class="muted">修改 bootloader 有风险。请先备份，并仅用于你拥有或已获授权的设备。</p>
+              <div class="about-actions">
+                <button class="md-button text" id="checkUpdateBtn">
+                  <span class="material-icons">system_update</span>检查更新
+                </button>
+                <label class="telemetry-toggle" title="只上报随机设备标识与系统类型，不上传文件内容">
+                  <input type="checkbox" id="telemetryToggle" checked>
+                  <span>匿名统计</span>
+                </label>
+              </div>
+              <p class="muted small">匿名统计仅包含随机设备标识与系统类型，不上传文件内容或个人信息。</p>
             </div>
 
             <div class="card about-card">
@@ -288,6 +298,7 @@
                 <li><span class="material-icons">check_circle</span>LK 引导镜像扫描与安全修补</li>
                 <li><span class="material-icons">check_circle</span>OPPO / Realme Fastboot 解锁</li>
                 <li><span class="material-icons">check_circle</span>自动备份、补丁校验与失败保护</li>
+                <li><span class="material-icons">check_circle</span>全服公告、更新检查与匿名统计开关</li>
               </ul>
             </div>
           </div>

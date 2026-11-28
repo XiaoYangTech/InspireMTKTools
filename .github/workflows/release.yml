@@ -147,6 +147,40 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload ${{ github.ref_name }} dist/*.dmg --clobber
 
+  # Publish the version record consumed by the desktop app's update check.
+  # Requires a repository secret YF_RELEASE_TOKEN (亿方智云 CI/CD release token).
+  # If the secret is absent the job warns and skips; the desktop app also has a
+  # GitHub Releases fallback, so a missed cloud publish does not break updates.
+  publish-cloud:
+    needs: [build-windows, build-linux, build-macos]
+    runs-on: ubuntu-latest
+    env:
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TOKEN: ${{ secrets.YF_RELEASE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish update metadata to 亿方智云
+        run: |
+          set -e
+          if [ -z "$RELEASE_TOKEN" ]; then
+            echo "::warning::YF_RELEASE_TOKEN 未配置，跳过亿方智云版本发布；客户端仍可通过 GitHub Releases 兜底检查更新。"
+            exit 0
+          fi
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          BASE="https://github.com/XiaoYangTech/InspireMTKTools/releases/download/${TAG}"
+          PAGE="https://github.com/XiaoYangTech/InspireMTKTools/releases/tag/${TAG}"
+          ASSETS=$(jq -n --arg base "$BASE" --arg v "$VERSION" '[
+            {os:"win32", os_label:"Windows", arch:"x64", url:($base + "/InspireMTKTools-" + $v + "-Setup.exe")},
+            {os:"linux", os_label:"Linux", arch:"x64", url:($base + "/InspireMTKTools-" + $v + "-x86_64.AppImage")},
+            {os:"linux", os_label:"Linux", arch:"arm64", url:($base + "/InspireMTKTools-" + $v + "-arm64.AppImage")},
+            {os:"darwin", os_label:"macOS（Apple 芯片）", arch:"arm64", url:($base + "/InspireMTKTools-" + $v + "-arm64.dmg")}
+          ]')
+          BODY=$(jq -n             --arg slug "mtk"             --arg version "$TAG"             --arg release_date "$(date -u +%F)"             --rawfile changelog RELEASE_NOTES.md             --arg page_url "$PAGE"             --argjson assets "$ASSETS"             '{slug:$slug, version:$version, release_date:$release_date, changelog:$changelog, page_url:$page_url, assets:$assets}')
+          curl -sS -f -X POST "https://api.yfyw.top/api.php?route=ci_publish"             -H "Content-Type: application/json"             -H "X-Release-Token: $RELEASE_TOKEN"             --data-binary "$BODY"
+          echo
+          echo "Published $TAG metadata to 亿方智云."
+
   # Mirror the GitHub Release and all assets to CNB.
   # Requires a repository secret CNB_TOKEN with repo-release:rw permission.
   sync-cnb:

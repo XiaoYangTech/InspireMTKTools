@@ -20,9 +20,12 @@ const state = {
   lkSelected: new Set(),
   boot: null,
   theme: localStorage.getItem('inspire-theme') || 'light',
+  telemetry: true,
 };
 
-const MAX_FILE_NOTE = '只处理本地文件；不会上传任何内容。';
+const MAX_FILE_NOTE = '只处理本地文件；不会上传任何文件内容。';
+const POPUP_SEEN_KEY = 'inspire-popup-seen';
+const SKIP_UPDATE_KEY = 'inspire-skip-update';
 
 // ---------------------------------------------------------------------------
 // Utilities
@@ -1211,6 +1214,189 @@ function setupKeyboard() {
 }
 
 // ---------------------------------------------------------------------------
+// 亿方智云：匿名统计、全服弹窗、更新检查
+// ---------------------------------------------------------------------------
+
+function todayKey() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function readPopupSeen() {
+  try {
+    const value = JSON.parse(localStorage.getItem(POPUP_SEEN_KEY) || '{}');
+    return value && typeof value === 'object' ? value : {};
+  } catch {
+    return {};
+  }
+}
+
+function popupSeenToday(id) {
+  return readPopupSeen()[String(id)] === todayKey();
+}
+
+function markPopupSeen(id) {
+  const seen = readPopupSeen();
+  seen[String(id)] = todayKey();
+  localStorage.setItem(POPUP_SEEN_KEY, JSON.stringify(seen));
+}
+
+function isUpdateSkipped(version) {
+  return localStorage.getItem(SKIP_UPDATE_KEY) === String(version || '');
+}
+
+function updateChangelogText(value) {
+  let text = String(value || '').trim();
+  if (!text) return '暂无更新说明。';
+  text = text
+    .replace(/^#{1,6}\s*/gm, '')
+    .replace(/^---\s*$/gm, '')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/\n{3,}/g, '\n\n');
+  return text.length > 2600 ? `${text.slice(0, 2600)}\n…` : text;
+}
+
+async function showCloudPopup(popup) {
+  if (!popup || (!String(popup.title || '').trim() && !String(popup.content || '').trim())) return;
+  const isUrl = popup.kind === 'url' && /^https?:\/\//i.test(popup.content);
+  const content = isUrl
+    ? `<p class="cloud-link-preview">${esc(popup.content)}</p><p class="muted">点击「打开链接」将由系统浏览器打开。</p>`
+    : `<div class="cloud-popup-text">${esc(popup.content || '暂无内容')}</div>`;
+  const meta = popup.updatedAt ? `<div class="cloud-popup-meta">更新于 ${esc(popup.updatedAt)}</div>` : '';
+  const actions = [];
+  if (isUrl) {
+    actions.push({
+      label: '打开链接',
+      kind: 'raised',
+      icon: 'open_in_new',
+      onClick: async () => {
+        markPopupSeen(popup.id);
+        await window.api.openExternal(popup.content);
+      },
+    });
+  }
+  actions.push({
+    label: '今日不再显示',
+    kind: 'text',
+    onClick: () => {
+      markPopupSeen(popup.id);
+    },
+  });
+  actions.push({ label: isUrl ? '关闭' : '知道了', kind: 'text', value: null });
+  await showDialog({
+    title: popup.title || '全服公告',
+    body: `${meta}${content}`,
+    actions,
+    wide: false,
+  });
+}
+
+async function showUpdateDialog(update) {
+  const latest = update.latestVersion || '';
+  const pageUrl = /^https?:\/\//i.test(update.pageUrl || '') ? update.pageUrl : '';
+  const sourceLabel = update.source === 'github' ? 'GitHub Release' : '亿方智云';
+  const body = `
+    <div class="cloud-update-meta">
+      <span>当前 <b>v${esc(update.currentVersion || state.info?.version || '')}</b></span>
+      <span class="material-icons">arrow_forward</span>
+      <span>最新 <b>${esc(latest)}</b></span>
+    </div>
+    ${update.releaseDate ? `<div class="cloud-update-date">发布日期：${esc(update.releaseDate)} · 来源：${esc(sourceLabel)}</div>` : ''}
+    <div class="cloud-changelog-label">更新说明</div>
+    <pre class="cloud-changelog">${esc(updateChangelogText(update.changelog))}</pre>
+    ${pageUrl ? '' : '<p class="muted">暂时没有可用的更新页地址，请稍后再试。</p>'}
+  `;
+  const actions = [{ label: '稍后', kind: 'text', value: null }];
+  actions.push({
+    label: '跳过此版本',
+    kind: 'text',
+    onClick: () => {
+      localStorage.setItem(SKIP_UPDATE_KEY, latest);
+      snackbar(`已跳过 ${latest}，更新到更高版本时会再次提示`);
+    },
+  });
+  if (pageUrl) {
+    actions.push({
+      label: '前往下载',
+      kind: 'raised',
+      icon: 'open_in_new',
+      onClick: async () => {
+        await window.api.openExternal(pageUrl);
+        snackbar('已在系统浏览器打开更新页');
+      },
+    });
+  }
+  await showDialog({
+    title: `发现新版本 ${latest}`,
+    body,
+    actions,
+    wide: true,
+  });
+}
+
+async function initCloud() {
+  if (!window.api || !window.api.cloud) return;
+  try {
+    const stateResult = unwrap(await window.api.cloud.state());
+    state.telemetry = stateResult.telemetry !== false;
+    const toggle = $('#telemetryToggle');
+    if (toggle) toggle.checked = state.telemetry;
+  } catch (error) {
+    console.warn('[cloud] state', error.message);
+  }
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  try {
+    const popupResult = unwrap(await window.api.cloud.popup());
+    const announcement = popupResult.popup;
+    if (
+      announcement &&
+      !popupSeenToday(announcement.id) &&
+      (String(announcement.title || '').trim() || String(announcement.content || '').trim())
+    ) {
+      await showCloudPopup(announcement);
+    }
+  } catch (error) {
+    console.warn('[cloud] popup', error.message);
+  }
+  try {
+    const update = unwrap(await window.api.cloud.checkUpdate());
+    if (update.available && update.hasUpdate && !isUpdateSkipped(update.latestVersion)) {
+      await showUpdateDialog(update);
+    }
+  } catch (error) {
+    console.warn('[cloud] update', error.message);
+  }
+}
+
+async function manualCheckUpdate() {
+  const button = $('#checkUpdateBtn');
+  if (!button || button.disabled) return;
+  button.disabled = true;
+  try {
+    const update = unwrap(await window.api.cloud.checkUpdate());
+    if (!update.available) {
+      snackbar('暂时无法检查更新，请稍后重试', {timeout: 6000});
+      return;
+    }
+    if (!update.hasUpdate) {
+      snackbar(`已是最新版本 v${state.info?.version || update.currentVersion || ''}`);
+      return;
+    }
+    await showUpdateDialog(update);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function setTelemetry(enabled) {
+  const result = unwrap(await window.api.cloud.setTelemetry(Boolean(enabled)));
+  state.telemetry = result.telemetry !== false;
+  const toggle = $('#telemetryToggle');
+  if (toggle) toggle.checked = state.telemetry;
+  snackbar(state.telemetry ? '匿名统计已开启' : '匿名统计已关闭');
+}
+
+// ---------------------------------------------------------------------------
 // About
 // ---------------------------------------------------------------------------
 
@@ -1225,6 +1411,12 @@ async function init() {
   $$('.nav-item').forEach((item) => item.addEventListener('click', () => showPage(item.dataset.page)));
   $('#aboutBtn').addEventListener('click', () => showPage('about'));
   $('#themeToggle').addEventListener('click', toggleTheme);
+  const checkUpdateBtn = $('#checkUpdateBtn');
+  if (checkUpdateBtn) checkUpdateBtn.addEventListener('click', () => void guard(manualCheckUpdate));
+  const telemetryToggle = $('#telemetryToggle');
+  if (telemetryToggle) {
+    telemetryToggle.addEventListener('change', () => void guard(() => setTelemetry(telemetryToggle.checked)));
+  }
 
   $('#logoOpenBtn').addEventListener('click', () => void guard(openLogoDialog));
   $('#logoEmptyOpen').addEventListener('click', () => void guard(openLogoDialog));
@@ -1272,6 +1464,7 @@ async function init() {
   } catch (error) {
     console.error(error);
   }
+  void initCloud();
 }
 
 void init();
@@ -1279,6 +1472,8 @@ void init();
 // Small test hook used by the screenshot/smoke harness; no effect on normal use.
 window.__inspireTest = {
   showPage,
+  showCloudPopup,
+  showUpdateDialog,
   openLogoPath,
   openLkPath,
   openBootPath,

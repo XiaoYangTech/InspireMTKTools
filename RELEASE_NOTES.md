@@ -1,28 +1,24 @@
-## 亿方联芯助手 v1.0.0「东方红」
+## 亿方联芯助手 v1.1.0「银河」
 
-1970 年 4 月 24 日，东方红一号卫星从酒泉发射升空，《东方红》乐曲从太空传回地面。中国成为世界上第五个独立研制并发射人造卫星的国家。那一声来自太空的旋律，标记的不只是一颗卫星，而是一条从无到有、从追赶到自主的道路。
-
-亿方联芯助手是这条路上的一件小工具。它站在 LogoBuilder 等闭源旧工具和 LKPatcher 等开源项目的经验之上，用 Electron 重写为跨平台桌面工具，把开机 Logo 编辑、LK 引导修补和 OPPO/真我 Fastboot 解锁放进同一个现代化界面里。旧工具能做到的事，我们做得更直观；旧工具做不到的事，我们从头补上。
+1983 年，银河-I 巨型计算机在国防科技大学研制成功，中国成为当时世界上少数能够独立设计和研制巨型计算机的国家之一。从每秒一亿次到今天的个人电脑、手机与信创终端，算力的边界一次次被推开。「银河」这个代号，记的是那条从追赶到并跑的路，也是这一次把工具接上云端、让每一台设备都能被看见的起点。
 
 ### 本次更新
 
-- **全新 Electron 桌面版**：Windows、Linux（含信创平台）、macOS 原生运行，无需额外 Python 环境。
-- **开机 Logo 编辑**：解析 `logo.bin` / `logo.img`，预览、替换、重新打包，未修改块保持原样。
-- **未知尺寸自动匹配**：解压长度不在尺寸表时，按相同长度或相邻块自动匹配；「设置尺寸」窗口支持实时预览。
-- **第二屏 boot_logo**：读取、导出 PNG、从图片创建。
-- **LK 引导修补**：去除 Orange/Red State 警告与等待时长、dm-verity 警告。
-- **OPPO / 真我 Fastboot 解锁**：解除 OPPO、Realme 等机型无法使用 Fastboot 的限制。
-- **安全机制**：自动备份、补丁前后校验、内核启动参数保护，识别不到补丁点时拒绝写入。
-- **界面**：支持拖放、快捷键和深浅色主题，圆形主题切换动画从右上角图标向左下角展开。
-- **Windows 权限**：安装包与主程序均声明 `requireAdministrator`，安装到 `Program Files` 后可正常读写程序目录。
+- **接入亿方智云**：应用标识 `mtk`，启动后从云端获取全服公告、弹窗和版本信息。
+- **匿名在线统计**：只上报随机生成的设备标识和系统类型，不上传文件、账号或个人信息；默认开启，可在「关于」中关闭。启动后立即上报，之后每 8 分钟一次。
+- **全服弹窗公告**：仅当云端返回有效公告时弹出；没有系统公告就不弹空窗。支持文本公告和链接公告，可「今日不再显示」，链接用系统浏览器打开。
+- **更新检测**：启动时检查 `app_info`，并叠加 GitHub Releases 兜底；有新版本时提示当前版本、最新版本、发布日期和更新说明，点击「前往下载」打开更新页，由你手动下载安装。支持「稍后」和「跳过此版本」。
+- **手动检查**：「关于」页新增「检查更新」按钮；即使云端暂时不可用，也会尝试 GitHub Releases。
+- **版本代号**：v1.1.0「银河」，延续「中国科技、计算机芯片和系统崛起之路」的真实事件命名。
 
 ### 安装包
 
 | 平台 | 文件 |
 |---|---|
-| Windows x64 | `InspireMTKTools-1.0.0-Setup.exe`（NSIS，需管理员权限） |
-| Linux x64 / arm64 | `InspireMTKTools-1.0.0-x86_64.AppImage` / `InspireMTKTools-1.0.0-amd64.deb`、`InspireMTKTools-1.0.0-arm64.AppImage` / `InspireMTKTools-1.0.0-arm64.deb` |
-| macOS arm64 | `InspireMTKTools-1.0.0-arm64.dmg` |
+| Windows x64 | `InspireMTKTools-1.1.0-Setup.exe`（NSIS，需管理员权限） |
+| Linux x64 | `InspireMTKTools-1.1.0-x86_64.AppImage` / `InspireMTKTools-1.1.0-amd64.deb` |
+| Linux arm64 | `InspireMTKTools-1.1.0-arm64.AppImage` / `InspireMTKTools-1.1.0-arm64.deb` |
+| macOS arm64 | `InspireMTKTools-1.1.0-arm64.dmg` |
 
 > Windows 安装包未做商业代码签名，SmartScreen 可能提示「未知发布者」；macOS 包未公证，首次打开如被 Gatekeeper 拦截，请右键选择「打开」。
 >
