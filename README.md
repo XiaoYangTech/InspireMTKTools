@@ -81,6 +81,7 @@ npm run build:mac:arm64    # macOS arm64 dmg
 ```
 
 > 统信 / UOS 应用标识（反向域名）：`top.yfyw.inspiremtktools`。
+> Windows 安装包与主程序均声明 `requireAdministrator`（UAC 管理员权限），安装到 `Program Files` 后可正常读写程序目录。
 
 ### 自动发布
 

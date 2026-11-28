@@ -58,7 +58,8 @@
             "x64"
           ]
         }
-      ]
+      ],
+      "requestedExecutionLevel": "requireAdministrator"
     },
     "nsis": {
       "oneClick": false,
