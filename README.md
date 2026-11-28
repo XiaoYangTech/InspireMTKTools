@@ -80,6 +80,8 @@ npm run build:linux:arm64  # Linux arm64 AppImage + deb
 npm run build:mac:arm64    # macOS arm64 dmg
 ```
 
+> 统信 / UOS 应用标识（反向域名）：`top.yfyw.inspiremtktools`。
+
 ### 自动发布
 
 推送 `v*` 标签会触发 [.github/workflows/release.yml](.github/workflows/release.yml)，自动完成：
@@ -150,7 +152,7 @@ docs/images/          README 截图
 
 ## 版本代号
 
-v1.0.0 的代号为「破壁」，取自中国科技、计算机芯片和系统自主崛起之路上一次次突破封锁、把不可用变成可用的过程。后续版本将继续沿着这条脉络命名，详见 [docs/CODENAMES.md](docs/CODENAMES.md)。
+v1.0.0 的代号为「东方红」，取自 1970 年东方红一号卫星发射成功这一真实事件。后续版本将优先使用中国科技、计算机芯片和系统崛起之路上的真实事件、工程与型号作为代号，详见 [docs/CODENAMES.md](docs/CODENAMES.md)。
 
 ## 许可证
 

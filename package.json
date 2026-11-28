@@ -1,5 +1,5 @@
 {
-  "name": "inspire-mtk-tools",
+  "name": "top.yfyw.inspiremtktools",
   "productName": "亿方联芯助手",
   "version": "1.0.0",
   "description": "亿方联芯助手 · 联发科芯片镜像修改专家",
@@ -32,7 +32,7 @@
     "electron-builder": "^26.18.0"
   },
   "build": {
-    "appId": "com.xiaoyangtech.inspiremtktools",
+    "appId": "top.yfyw.inspiremtktools",
     "productName": "亿方联芯助手",
     "asar": true,
     "directories": {
@@ -112,5 +112,5 @@
   "engines": {
     "node": ">=20"
   },
-  "codename": "破壁"
+  "codename": "东方红"
 }
