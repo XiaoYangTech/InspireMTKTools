@@ -1,7 +1,7 @@
 {
   "name": "top.yfyw.inspiremtktools",
   "productName": "亿方联芯助手",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "亿方联芯助手 · 联发科芯片镜像修改专家",
   "main": "electron/main.js",
   "author": {
@@ -109,10 +109,12 @@
           ]
         }
       ]
+    },
+    "deb": {
+      "afterInstall": "build/linux-postinst.sh"
     }
   },
   "engines": {
     "node": ">=20"
-  },
-  "codename": "银河"
+  }
 }

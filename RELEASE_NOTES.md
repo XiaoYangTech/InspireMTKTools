@@ -1,24 +1,15 @@
-## 亿方联芯助手 v1.1.0「银河」
+## 亿方联芯助手 v1.1.1
 
-1983 年，银河-I 巨型计算机在国防科技大学研制成功，中国成为当时世界上少数能够独立设计和研制巨型计算机的国家之一。从每秒一亿次到今天的个人电脑、手机与信创终端，算力的边界一次次被推开。「银河」这个代号，记的是那条从追赶到并跑的路，也是这一次把工具接上云端、让每一台设备都能被看见的起点。
-
-### 本次更新
-
-- **接入亿方智云**：应用标识 `mtk`，启动后从云端获取全服公告、弹窗和版本信息。
-- **匿名在线统计**：只上报随机生成的设备标识和系统类型，不上传文件、账号或个人信息；默认开启，可在「关于」中关闭。启动后立即上报，之后每 8 分钟一次。
-- **全服弹窗公告**：仅当云端返回有效公告时弹出；没有系统公告就不弹空窗。支持文本公告和链接公告，可「今日不再显示」，链接用系统浏览器打开。
-- **更新检测**：启动时检查 `app_info`，并叠加 GitHub Releases 兜底；有新版本时提示当前版本、最新版本、发布日期和更新说明，点击「前往下载」打开更新页，由你手动下载安装。支持「稍后」和「跳过此版本」。
-- **手动检查**：「关于」页新增「检查更新」按钮；即使云端暂时不可用，也会尝试 GitHub Releases。
-- **版本代号**：v1.1.0「银河」，延续「中国科技、计算机芯片和系统崛起之路」的真实事件命名。
+本次为例行维护更新，无新增功能。
 
 ### 安装包
 
 | 平台 | 文件 |
 |---|---|
-| Windows x64 | `InspireMTKTools-1.1.0-Setup.exe`（NSIS，需管理员权限） |
-| Linux x64 | `InspireMTKTools-1.1.0-x86_64.AppImage` / `InspireMTKTools-1.1.0-amd64.deb` |
-| Linux arm64 | `InspireMTKTools-1.1.0-arm64.AppImage` / `InspireMTKTools-1.1.0-arm64.deb` |
-| macOS arm64 | `InspireMTKTools-1.1.0-arm64.dmg` |
+| Windows x64 | `InspireMTKTools-1.1.1-Setup.exe`（NSIS，需管理员权限） |
+| Linux x64 | `InspireMTKTools-1.1.1-x86_64.AppImage` / `InspireMTKTools-1.1.1-amd64.deb` |
+| Linux arm64 | `InspireMTKTools-1.1.1-arm64.AppImage` / `InspireMTKTools-1.1.1-arm64.deb` |
+| macOS arm64 | `InspireMTKTools-1.1.1-arm64.dmg` |
 
 > Windows 安装包未做商业代码签名，SmartScreen 可能提示「未知发布者」；macOS 包未公证，首次打开如被 Gatekeeper 拦截，请右键选择「打开」。
 >

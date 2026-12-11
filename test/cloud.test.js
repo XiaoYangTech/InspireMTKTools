@@ -14,6 +14,11 @@ const {
   normalizeCloudInfo,
   normalizeGithubRelease,
   chooseUpdate,
+  cleanIdentifier,
+  uuidFromRawOrder,
+  identifiersFromParts,
+  readLinuxHwidCache,
+  findLegacyDeviceKey,
 } = require('../electron/cloud');
 
 function response(data, {status = 200, ok = true} = {}) {
@@ -31,6 +36,112 @@ test('version comparison handles v prefix and missing segments', () => {
   assert.equal(isNewer('1.9.9', '1.10.0'), false);
   assert.equal(normalizeVersion('1.2.3'), 'v1.2.3');
   assert.equal(normalizeVersion('v1.2.3'), 'v1.2.3');
+});
+
+test('machine code normalization matches Windows and Linux SMBIOS orders', () => {
+  assert.equal(cleanIdentifier('To be filled by O.E.M.'), '');
+  assert.equal(cleanIdentifier('03000200-0400-0500-0006-000700080009'), '');
+  assert.equal(cleanIdentifier('4C4C4544-004D-3510-8051-B5C04F4E4E31'), '4C4C4544004D35108051B5C04F4E4E31');
+
+  const linuxUuid = uuidFromRawOrder(cleanIdentifier('44454C4C-4D00-1035-8051-B5C04F4E4E31'));
+  assert.equal(linuxUuid, '4C4C4544004D35108051B5C04F4E4E31');
+
+  const windows = identifiersFromParts({
+    uuid: '4C4C4544-004D-3510-8051-B5C04F4E4E31',
+    board: 'BOARD-123',
+    bios: 'BIOS-456',
+    diskSerial: 'WD-DISK-001',
+  });
+  const linux = identifiersFromParts({
+    uuid: linuxUuid,
+    board: 'BOARD-123',
+    bios: 'BIOS-456',
+    diskSerial: 'WD-DISK-001',
+  });
+  assert.equal(windows.machineCode, linux.machineCode);
+  assert.match(windows.machineCode, /^[0-9a-f]{64}$/);
+  assert.equal(windows.diskCode, linux.diskCode);
+  assert.match(windows.diskCode, /^[0-9a-f]{64}$/);
+});
+
+test('all-placeholder SMBIOS fields produce no machine code', () => {
+  const empty = identifiersFromParts({
+    uuid: 'To be filled by O.E.M.',
+    board: 'None',
+    bios: '0000000000000000',
+    diskSerial: '',
+  });
+  assert.equal(empty.machineCode, '');
+  assert.equal(empty.diskCode, '');
+});
+
+test('Linux UOS SMBIOS cache is read line-by-line', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inspire-hwid-'));
+  try {
+    const cache = path.join(dir, 'hwid-raw');
+    fs.writeFileSync(cache, '44454C4C-4D00-1035-8051-B5C04F4E4E31\nBOARD-123\n\n', 'utf8');
+    assert.deepEqual(readLinuxHwidCache([cache]), {
+      uuid: '44454C4C-4D00-1035-8051-B5C04F4E4E31',
+      board: 'BOARD-123',
+      bios: '',
+    });
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('legacy device key file is migrated once', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inspire-legacy-'));
+  const legacy = 'mtk_legacy_0123456789abcdef01234567';
+  try {
+    fs.writeFileSync(path.join(dir, 'device.key'), legacy, 'utf8');
+    fs.writeFileSync(path.join(dir, 'cloud.json'), JSON.stringify({
+      deviceKey: 'mtk_current_0123456789abcdef0123',
+      telemetry: true,
+    }), 'utf8');
+    assert.equal(findLegacyDeviceKey({getPath: () => dir}), legacy);
+
+    let body = null;
+    const service = new CloudService({
+      app: {getPath: () => dir, getVersion: () => '1.1.0'},
+      systemLabel: () => 'Linux',
+      fetchImpl: async (_url, options) => {
+        body = JSON.parse(options.body);
+        return response({ok: true, data: {online: true}});
+      },
+    });
+    service.getIdentifiers = async () => ({machineCode: '', diskCode: ''});
+    await service.ping();
+    assert.equal(body.previous_device_key, legacy);
+    assert.equal(service.state.previousDeviceKey, '');
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('ping sends real hostname, machine code, disk code and app version', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inspire-ping-'));
+  let requestBody = null;
+  try {
+    const service = new CloudService({
+      app: {getPath: () => dir, getVersion: () => '1.1.0'},
+      systemLabel: () => 'Windows 11',
+      fetchImpl: async (_url, options) => {
+        requestBody = JSON.parse(options.body);
+        return response({ok: true, data: {online: true}});
+      },
+    });
+    service.getIdentifiers = async () => ({machineCode: 'a'.repeat(64), diskCode: 'b'.repeat(64)});
+    service.getDeviceName = () => 'DESKTOP-REAL-NAME';
+    await service.ping();
+    assert.equal(requestBody.device_name, 'DESKTOP-REAL-NAME');
+    assert.equal(requestBody.app_version, 'v1.1.0');
+    assert.equal(requestBody.machine_code, 'a'.repeat(64));
+    assert.equal(requestBody.disk_code, 'b'.repeat(64));
+    assert.match(requestBody.device_key, /^mtk_[0-9a-f]{32}$/);
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
 });
 
 test('device key uses the mtk slug and the API-safe alphabet', () => {

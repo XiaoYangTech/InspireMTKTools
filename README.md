@@ -28,9 +28,9 @@
 
 | 平台 | 安装包 |
 |---|---|
-| Windows x64 | `InspireMTKTools-1.1.0-Setup.exe`（NSIS，需管理员权限） |
-| Linux x64 / arm64 | `InspireMTKTools-1.1.0-x86_64.AppImage` / `InspireMTKTools-1.1.0-amd64.deb`、`InspireMTKTools-1.1.0-arm64.AppImage` / `InspireMTKTools-1.1.0-arm64.deb` |
-| macOS arm64 | `InspireMTKTools-1.1.0-arm64.dmg` |
+| Windows x64 | `InspireMTKTools-1.1.1-Setup.exe`（NSIS，需管理员权限） |
+| Linux x64 / arm64 | `InspireMTKTools-1.1.1-x86_64.AppImage` / `InspireMTKTools-1.1.1-amd64.deb`、`InspireMTKTools-1.1.1-arm64.AppImage` / `InspireMTKTools-1.1.1-arm64.deb` |
+| macOS arm64 | `InspireMTKTools-1.1.1-arm64.dmg` |
 
 ## 界面截图
 
@@ -94,8 +94,8 @@ npm run build:mac:arm64    # macOS arm64 dmg
 4. 通过 gsync 和 CNB API 同步 Release、附件、标题正文与最新版本标记到 CNB。
 
 ```bash
-git tag v1.1.0
-git push origin v1.1.0
+git tag v1.1.1
+git push origin v1.1.1
 ```
 
 > CNB 同步需要在该 GitHub 仓库的 Actions Secrets 中配置 `CNB_TOKEN`（CNB access token，需要 `repo-release:rw` 权限）。未配置时 GitHub Release 仍会正常创建和上传，只有 `sync-cnb` 任务会失败。

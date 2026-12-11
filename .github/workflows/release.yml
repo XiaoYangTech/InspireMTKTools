@@ -107,6 +107,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ruby ruby-dev rubygems build-essential
           sudo gem install --no-document fpm
+      - name: Ensure deb post-install script is executable
+        run: chmod +x build/linux-postinst.sh
       - run: npm run build:linux:${{ matrix.arch }}
       - name: Verify Linux packages
         run: |
